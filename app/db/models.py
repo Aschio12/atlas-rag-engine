@@ -66,6 +66,12 @@ class Workspace(IdMixin, TimestampMixin, Base):
     memory_facts: Mapped[list["MemoryFact"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )
+    agent_runs: Mapped[list["AgentRun"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+    agent_teams: Mapped[list["AgentTeam"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class WorkspaceMember(IdMixin, TimestampMixin, Base):
@@ -128,6 +134,10 @@ class Collection(IdMixin, TimestampMixin, Base):
     chunking_config: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
     # Validated EnrichmentConfig as JSON (Phase 2.5); missing keys fall back to its defaults.
     enrichment_config: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
+    # Knowledge graph settings (Phase 5.6): a validated GraphConfig as JSON; {} means no graph.
+    graph_config: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
+    # What the last graph build produced: status, counts, whether communities are stale.
+    graph_state: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
 
     workspace: Mapped[Workspace] = relationship(back_populates="collections")
     documents: Mapped[list["Document"]] = relationship(
@@ -331,6 +341,169 @@ class MemoryFact(IdMixin, TimestampMixin, Base):
     )
     text: Mapped[str] = mapped_column(String(500))
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class KgEntity(IdMixin, Base):
+    """A thing the documents talk about (a person, product, place, concept), with aliases merged
+    into one node (Phase 5.6)."""
+
+    __tablename__ = "kg_entities"
+    __table_args__ = (UniqueConstraint("collection_id", "norm", "type"),)
+
+    collection_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("collections.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(300))  # the canonical form shown to people
+    norm: Mapped[str] = mapped_column(String(300))  # the normalised form used for matching
+    type: Mapped[str] = mapped_column(String(40), default="OTHER")
+    aliases: Mapped[list] = mapped_column(JSON, default=list)
+    description: Mapped[str] = mapped_column(Text, default="")
+    mention_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class KgMention(IdMixin, Base):
+    """An entity occurs in a chunk: the link back to the source text."""
+
+    __tablename__ = "kg_mentions"
+    __table_args__ = (UniqueConstraint("entity_id", "chunk_id"),)
+
+    entity_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("kg_entities.id", ondelete="CASCADE"), index=True
+    )
+    chunk_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("chunks.id", ondelete="CASCADE"), index=True
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+
+
+class KgRelation(IdMixin, Base):
+    """A directed, labelled edge between two entities. Its weight is how many chunks say it."""
+
+    __tablename__ = "kg_relations"
+    __table_args__ = (UniqueConstraint("collection_id", "source_id", "target_id", "predicate"),)
+
+    collection_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("collections.id", ondelete="CASCADE"), index=True
+    )
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("kg_entities.id", ondelete="CASCADE"), index=True
+    )
+    target_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("kg_entities.id", ondelete="CASCADE"), index=True
+    )
+    predicate: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="")
+    weight: Mapped[float] = mapped_column(Float, default=1.0)
+
+
+class KgEvidence(IdMixin, Base):
+    """A chunk that states a relation: every edge links back to the text that supports it."""
+
+    __tablename__ = "kg_evidence"
+    __table_args__ = (UniqueConstraint("relation_id", "chunk_id"),)
+
+    relation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("kg_relations.id", ondelete="CASCADE"), index=True
+    )
+    chunk_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("chunks.id", ondelete="CASCADE"), index=True
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+
+
+class KgCommunity(IdMixin, Base):
+    """A cluster of closely connected entities with a written summary (for global questions)."""
+
+    __tablename__ = "kg_communities"
+
+    collection_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("collections.id", ondelete="CASCADE"), index=True
+    )
+    level: Mapped[int] = mapped_column(Integer, default=0)  # 0 = finest
+    title: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(Text)
+    entity_ids: Mapped[list] = mapped_column(JSON, default=list)
+    size: Mapped[int] = mapped_column(Integer, default=0)
+    built_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class AgentRun(IdMixin, Base):
+    """One run of an agent, a research job or a team (Phase 5): what was asked, how it went and the
+    answer. The steps it took are in `AgentStep`. Statuses are plain strings so adding one never
+    needs a database migration."""
+
+    __tablename__ = "agent_runs"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16))  # agent | research | team
+    question: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
+    progress: Mapped[int] = mapped_column(Integer, default=0)  # 0-100
+    route: Mapped[str | None] = mapped_column(String(32))
+    options: Mapped[dict] = mapped_column(JSON, default=dict)
+    result: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(Text)
+    usage: Mapped[dict] = mapped_column(JSON, default=dict)  # calls, tokens, latency
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    steps: Mapped[list["AgentStep"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="AgentStep.seq"
+    )
+
+
+class AgentStep(IdMixin, Base):
+    """One step of a run, for the UI timeline: a short summary (never raw model reasoning), the tool
+    used, how big its result was, how long it took and what it cost."""
+
+    __tablename__ = "agent_steps"
+    __table_args__ = (UniqueConstraint("run_id", "seq"),)
+
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("agent_runs.id", ondelete="CASCADE"), index=True
+    )
+    seq: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(32))  # route, plan, search, grade, rewrite, tool, ...
+    summary: Mapped[str] = mapped_column(Text)
+    tool: Mapped[str | None] = mapped_column(String(64))
+    input: Mapped[dict] = mapped_column(JSON, default=dict)
+    result_size: Mapped[int] = mapped_column(Integer, default=0)  # characters or items returned
+    latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
+    tokens: Mapped[dict] = mapped_column(JSON, default=dict)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
+class AgentTeam(IdMixin, TimestampMixin, Base):
+    """A configurable team of agent roles (Researcher, Critic, Writer, ...) written in YAML."""
+
+    __tablename__ = "agent_teams"
+    __table_args__ = (UniqueConstraint("workspace_id", "name"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    config: Mapped[str] = mapped_column(Text)  # the YAML as written, so comments survive edits
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )

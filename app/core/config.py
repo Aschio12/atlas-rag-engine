@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     )  # fold older messages once this many pile up
     memory_max_facts: int = Field(default=50, ge=0)  # long-term facts per workspace
 
+    # --- agents (Phase 5) ---------------------------------------------------
+    # A SearXNG-compatible JSON search endpoint, e.g. http://localhost:8080/search. Empty (the
+    # default) means there is no web_search tool: agents only see the user's documents.
+    web_search_url: str = ""
+
     # --- LLM ---------------------------------------------------------------
     # "fake" needs no model or key: handy for first runs, demos and CI.
     llm_provider: Literal["ollama", "openai", "anthropic", "fake"] = "ollama"
