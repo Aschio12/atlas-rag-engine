@@ -54,3 +54,29 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: until curl -sf http://localhost:6333/healthz; do sleep 2; done
       - run: pytest tests/integration -v
+  eval-gate:
+    # Phase 6.6: fails a change that makes retrieval or answers measurably worse. It runs the
+    # smoke questions through the real pipeline with the deterministic fake providers (free, no
+    # services) and compares the headline metrics with benchmarks/baselines/smoke.json.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]"
+      - run: atlas eval validate --suite benchmarks/suites/kestrel-docs
+      - run: >
+          atlas eval run --suite benchmarks/suites/kestrel-docs
+          --config benchmarks/configs/hybrid-rerank.yaml --smoke
+          --out eval-report.md --json eval-report.json
+      - run: atlas eval gate --report eval-report.json --baseline benchmarks/baselines/smoke.json --out eval-gate.md
+      - if: always()
+        run: cat eval-report.md eval-gate.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: |
+            eval-report.md
+            eval-report.json
+            eval-gate.md
