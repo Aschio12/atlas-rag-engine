@@ -35,12 +35,13 @@ from app.agents.router import (
     template_reply,
 )
 from app.agents.tools import ToolRegistry
+from app.core import tracing
 from app.core.config import Settings
 from app.generate import confidence as conf
 from app.generate import prompts
 from app.generate.events import Event, split_answer
 from app.generate.policy import WorkspacePolicy
-from app.generate.service import AnswerService, Prepared, confidence_dict
+from app.generate.service import AnswerService, Prepared, annotate, confidence_dict
 from app.providers.base import ChatMessage
 from app.providers.errors import ProviderError
 from app.providers.registry import Providers
@@ -112,6 +113,8 @@ class AgenticAnswerService:
             return
 
         run_id = await self._start(workspace_id, user_id, question, prepared)
+        handle = tracing.start_span("atlas.answer", strategy=strategy, question_chars=len(question))
+        ctx.span = handle
         try:
             async for event in self._dispatch(
                 ctx,
@@ -125,10 +128,22 @@ class AgenticAnswerService:
                 facts,
                 run_id,
             ):
+                if event.name == "step":
+                    handle.child(
+                        f"atlas.agent.{event.data['kind']}",
+                        event.data.get("latency_ms", 0.0),
+                        tool=event.data.get("tool") or "",
+                    )  # the step's text is left out: it can hold the user's words
+                elif event.name == "done":
+                    annotate(handle, event.data)
+                    handle.set(route=(event.data.get("agent") or {}).get("route", ""))
                 yield event
         except asyncio.CancelledError:
+            handle.fail(asyncio.CancelledError())
             await self._finish(run_id, "cancelled", error="The client disconnected")
             raise
+        finally:
+            handle.end()
 
     async def _dispatch(
         self,
@@ -201,6 +216,7 @@ class AgenticAnswerService:
                     history=history,
                     summary_text=summary_text,
                     facts=facts,
+                    span=ctx.span,
                 ):
                     if event.name == "done":
                         event = Event("done", self._finished(event.data, agent_info, run_id))

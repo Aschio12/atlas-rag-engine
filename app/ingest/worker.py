@@ -16,6 +16,7 @@ import uuid
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core import tracing
 from app.core.config import Settings
 from app.db.models import Collection, Document, DocumentStatus
 from app.ingest import queue
@@ -180,20 +181,24 @@ class Worker:
                         await queue.set_progress(ps, claim, value)
                         await ps.commit()
 
-                await stage(
-                    StageContext(
-                        session=s,
-                        settings=self.settings,
-                        blobs=self.blobs,
-                        providers=self.providers,
-                        document=document,
-                        collection=collection,
-                        ocr=self.ocr,
-                        options=claim.options,
-                        progress=report,
-                        graph_runner=self.graph_runner,
+                with tracing.span(
+                    f"atlas.ingest.{getattr(state, 'value', state)}",
+                    document_id=str(claim.document_id),
+                ):
+                    await stage(
+                        StageContext(
+                            session=s,
+                            settings=self.settings,
+                            blobs=self.blobs,
+                            providers=self.providers,
+                            document=document,
+                            collection=collection,
+                            ocr=self.ocr,
+                            options=claim.options,
+                            progress=report,
+                            graph_runner=self.graph_runner,
+                        )
                     )
-                )
                 await s.commit()
         return True
 

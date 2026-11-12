@@ -14,6 +14,7 @@ import uuid
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core import tracing
 from app.core.logging import request_id_var
 
 log = logging.getLogger("atlas.access")
@@ -56,7 +57,18 @@ class RequestContextMiddleware:
             await send(message)
 
         try:
-            await self.app(scope, receive, send_wrapper)
+            with tracing.span("http.request", **{"http.method": scope["method"]}) as span:
+                try:
+                    await self.app(scope, receive, send_wrapper)
+                finally:
+                    route = getattr(scope.get("route"), "path", scope["path"])
+                    span.set(
+                        **{
+                            "http.route": route,
+                            "http.status_code": status,
+                            "request_id": request_id,
+                        }
+                    )
         finally:
             log.info(
                 "request",

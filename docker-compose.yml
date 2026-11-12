@@ -1,6 +1,9 @@
 services:
   api:
-    build: .
+    build:
+      context: .
+      args:
+        WITH_OTEL: ${WITH_OTEL:-false}
     env_file: .env
     environment:
       DATABASE_URL: postgresql+asyncpg://atlas:atlas@postgres:5432/atlas
@@ -34,6 +37,12 @@ services:
     image: qdrant/qdrant:latest
     ports: ["6333:6333"]
     volumes: [qdrant:/qdrant/storage]
+  # Trace dashboard (Phase 6.7). Off by default; start it with `--profile observability`, build
+  # the api with WITH_OTEL=true and set OTEL_EXPORTER_OTLP_ENDPOINT=http://phoenix:6006 in .env.
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    profiles: [observability]
+    ports: ["6006:6006"]
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]

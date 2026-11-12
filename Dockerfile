@@ -13,6 +13,9 @@ RUN if [ "$WITH_OCR" = "true" ]; then \
       && rm -rf /var/lib/apt/lists/* \
       && pip install --no-cache-dir ".[ocr]"; \
     fi
+# Optional tracing exporter: docker build --build-arg WITH_OTEL=true .
+ARG WITH_OTEL=false
+RUN if [ "$WITH_OTEL" = "true" ]; then pip install --no-cache-dir ".[otel]"; fi
 ENV STORAGE_DIR=/data/blobs
 VOLUME /data
 USER atlas

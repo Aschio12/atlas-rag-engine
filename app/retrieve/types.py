@@ -47,6 +47,7 @@ class StageTrace:
     name: str
     took_ms: float
     details: dict[str, Any] = field(default_factory=dict)
+    end_ns: int = field(default=0, repr=False)  # wall clock, for placing a span; not in the trace
 
 
 @dataclass
@@ -58,7 +59,9 @@ class RetrievalTrace:
     started: float = field(default_factory=time.perf_counter, repr=False)
 
     def add(self, name: str, started: float, **details: Any) -> StageTrace:
-        stage = StageTrace(name, round((time.perf_counter() - started) * 1000, 2), details)
+        stage = StageTrace(
+            name, round((time.perf_counter() - started) * 1000, 2), details, time.time_ns()
+        )
         self.stages.append(stage)
         return stage
 

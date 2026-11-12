@@ -27,7 +27,9 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import tracing
 from app.core.config import Settings
+from app.core.pricing import cost_of
 from app.db.models import Collection
 from app.generate import confidence as conf
 from app.generate import prompts
@@ -105,6 +107,7 @@ class AnswerContext:
     guardrails: dict[str, Any]
     warnings: list[str]
     refusal: dict[str, Any] | None = None
+    span: tracing.Span = field(default_factory=tracing.Span)  # the answer's trace span
 
 
 class AnswerError(Exception):
@@ -192,6 +195,35 @@ def grounding_dict(g: Grounding | None, redact=None) -> dict[str, Any] | None:
     }
 
 
+def annotate(span: tracing.Span, done: dict[str, Any]) -> None:
+    """What a finished answer adds to its span: outcome and cost, never the text."""
+    usage = done.get("usage") or {}
+    cost = usage.get("cost") or {}
+    confidence = done.get("confidence") or {}
+    span.set(
+        abstained=bool(done.get("abstained")), refused=bool(done.get("refused")),
+        confidence=confidence.get("level", ""), sources=len(done.get("sources") or []),
+        citations=len(done.get("citations") or []), model=str(done.get("model") or ""),
+        prompt_tokens=int(usage.get("agent_prompt_tokens") or usage.get("prompt_tokens") or 0),
+        completion_tokens=int(
+            usage.get("agent_completion_tokens") or usage.get("completion_tokens") or 0
+        ),
+        cost_usd=cost.get("total") if cost.get("known") else None,
+    )  # fmt: skip
+
+
+def stage_latencies(trace: dict[str, Any] | None) -> dict[str, float]:
+    """Milliseconds per retrieval stage (summed when a stage ran more than once, as in an agent)."""
+    if not trace:
+        return {}
+    runs = trace.get("retrievals") or [trace]
+    out: dict[str, float] = {}
+    for one in runs:
+        for stage in one.get("stages", []):
+            out[stage["name"]] = round(out.get(stage["name"], 0.0) + stage["took_ms"], 2)
+    return out
+
+
 def confidence_dict(c: conf.Confidence) -> dict[str, Any]:
     return {
         "score": round(c.score, 4),
@@ -275,13 +307,22 @@ class AnswerService:
         history: Sequence[Turn] = (),
         summary_text: str = "",
         facts: Sequence[str] = (),
+        span: tracing.Span | None = None,
     ) -> AsyncIterator[Event]:
+        owned = span is None
+        span = span or tracing.start_span(
+            "atlas.answer", strategy="simple", question_chars=len(question)
+        )
         try:
             async for event in self._run(
-                session, workspace_id, question, prepared, policy, history, summary_text, facts
-            ):
+                session, workspace_id, question, prepared, policy, history, summary_text, facts,
+                span,
+            ):  # fmt: skip
+                if event.name == "done":
+                    annotate(span, event.data)
                 yield event
         except ProviderError as exc:
+            span.fail(exc)
             log.warning("answer failed: %s", exc)
             yield Event(
                 "error",
@@ -290,13 +331,17 @@ class AnswerService:
             )  # fmt: skip
         except RerankUnavailable as exc:
             yield Event("error", {"code": "bad_request", "message": str(exc)})
+        finally:
+            if owned:
+                span.end()
 
     async def _run(
-        self, session, workspace_id, question, prepared, policy, history, summary_text, facts
+        self, session, workspace_id, question, prepared, policy, history, summary_text, facts, span
     ) -> AsyncIterator[Event]:
         ctx = self.begin(
             session, workspace_id, question, prepared, policy, history, summary_text, facts
         )
+        ctx.span = span
         if ctx.refusal is not None:
             yield Event("done", ctx.refusal)
             return
@@ -312,6 +357,8 @@ class AnswerService:
             ctx.turns,
         )
         ctx.warnings.extend(result.warnings)
+        for stage in result.trace.stages:
+            span.child(f"atlas.retrieve.{stage.name}", stage.took_ms, end_ns=stage.end_ns)
         gathered = Gathered(
             blocks=list(result.context.blocks) if result.context else [],
             hits=result.hits,
@@ -493,12 +540,18 @@ class AnswerService:
         if tail and not buffered and not leaked:
             yield Event("token", {"text": tail})
         generated_ms = (time.perf_counter() - generation_started) * 1000
+        llm = self._providers.llm
+        ctx.span.child(
+            "atlas.generate", generated_ms, model=llm.model, provider=llm.name,
+            prompt_tokens=usage.prompt_tokens if usage else 0,
+            completion_tokens=usage.completion_tokens if usage else 0,
+        )  # fmt: skip
         raw = "".join(parts).strip()
 
         # 7. check and finish the answer: each exit below is a different kind of ending
         if redactor is not None:
             guardrails["pii"]["redacted"] = redactor.found
-        usage_data = self._usage(usage, started, retrieved_ms, generated_ms, first_token_ms)
+        usage_data = self._usage(usage, started, retrieved_ms, generated_ms, first_token_ms, trace)
         if leaked:
             guardrails["prompt_leak"] = True
             refusal = self._refusal(base, LEAK_MESSAGE, started, "prompt_leak", usage_data)
@@ -579,12 +632,26 @@ class AnswerService:
             f"- {line}" for line in lines
         )
 
-    def _usage(self, usage, started, retrieved_ms, generated_ms, first_token_ms) -> dict[str, Any]:
+    def _usage(
+        self, usage, started, retrieved_ms, generated_ms, first_token_ms, trace=None
+    ) -> dict[str, Any]:
+        """What the answer cost: tokens, money (if the model has a configured price) and time,
+        in total and per retrieval stage."""
         u = usage or Usage()
+        llm = self._providers.llm
         return {
             "prompt_tokens": u.prompt_tokens,
             "completion_tokens": u.completion_tokens,
             "cached_tokens": u.cached_tokens,
+            "cost": cost_of(
+                self._settings.model_prices,
+                llm.name,
+                llm.model,
+                u.prompt_tokens,
+                u.completion_tokens,
+                u.cached_tokens,
+            ),  # fmt: skip
+            "stages_ms": stage_latencies(trace),
             "latency_ms": {
                 "retrieval": round(retrieved_ms, 1),
                 "generation": round(generated_ms, 1),

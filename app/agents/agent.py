@@ -43,6 +43,7 @@ from app.agents.router import RouteDecision, split_sub_questions
 from app.agents.tools import ToolContext, ToolRegistry
 from app.agents.verify import verify_answer
 from app.core.config import Settings
+from app.core.pricing import cost_of
 from app.generate import confidence as conf
 from app.generate import prompts
 from app.generate.citations import ground
@@ -53,6 +54,7 @@ from app.generate.service import (
     AnswerService,
     Gathered,
     confidence_dict,
+    stage_latencies,
 )
 from app.providers.base import ChatMessage
 from app.providers.errors import ProviderError
@@ -684,6 +686,13 @@ class AgentRunner:
             "agent_prompt_tokens": self.budget.prompt_tokens,
             "agent_completion_tokens": self.budget.completion_tokens,
         }
+        llm = self.final_providers.llm
+        # the budget counted every call of the run, the final answer included
+        done["usage"]["cost"] = cost_of(
+            self.settings.model_prices, llm.name, llm.model,
+            self.budget.prompt_tokens, self.budget.completion_tokens,
+        )  # fmt: skip
+        done["usage"]["stages_ms"] = stage_latencies(done.get("retrieval_trace"))
         if not state.get("stop") and self.budget.exhausted:
             done["warnings"] = [
                 *done.get("warnings", []),

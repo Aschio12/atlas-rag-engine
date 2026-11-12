@@ -68,6 +68,17 @@ class Settings(BaseSettings):
     # default) means there is no web_search tool: agents only see the user's documents.
     web_search_url: str = ""
 
+    # --- evaluation, tracing and cost (Phase 6) -------------------------------
+    # Prices per million tokens, as JSON, keyed by model (or "provider:model", or "provider:*"):
+    #   MODEL_PRICES='{"my-model": {"input_per_1m": 1.0, "output_per_1m": 4.0}}'
+    # Atlas ships no prices (they change and differ by contract): a model without one reports its
+    # cost as unknown instead of guessing. Local models can be priced at 0 explicitly.
+    model_prices: dict[str, dict[str, float]] = Field(default_factory=dict)
+    # Standard OpenTelemetry variables. Leave the endpoint empty for no tracing (the default).
+    otel_exporter_otlp_endpoint: str = ""
+    otel_exporter_otlp_headers: str = ""  # "key=value,key2=value2", e.g. for Langfuse
+    otel_service_name: str = "atlas-engine"
+
     # --- LLM ---------------------------------------------------------------
     # "fake" needs no model or key: handy for first runs, demos and CI.
     llm_provider: Literal["ollama", "openai", "anthropic", "fake"] = "ollama"
