@@ -3,12 +3,14 @@
 from fastapi import APIRouter
 
 from app.api import (
+    agents,
     answer,
     auth,
     chunks,
     collections,
     conversations,
     documents,
+    graph,
     jobs,
     memory,
     policy,
@@ -38,3 +40,5 @@ router.include_router(policy.router)
 router.include_router(memory.router)
 router.include_router(conversations.router)
 router.include_router(prompts.router)
+router.include_router(agents.router)
+router.include_router(graph.router)
