@@ -5,6 +5,7 @@ rank first (`[False, True, False]` means the second result was the first relevan
 `total_relevant`, the number of relevant things that exist for the query.
 
 * **recall@k**: the share of the relevant things found in the top k.
+* **precision@k**: the share of the top k results that are relevant.
 * **hit@k**: 1 if anything relevant is in the top k, else 0 (averaged: "how often does the
   answer show up at all").
 * **MRR**: 1 / rank of the first relevant result, 0 if none (averaged over queries). It rewards
@@ -23,6 +24,14 @@ def recall_at_k(relevance: Sequence[bool], total_relevant: int, k: int) -> float
     if total_relevant <= 0:
         raise ValueError("a query with nothing relevant has no recall")
     return min(sum(relevance[:k]), total_relevant) / total_relevant
+
+
+def precision_at_k(relevance: Sequence[bool], k: int) -> float:
+    """The share of the top k results that are relevant (k, not the number returned, is the
+    denominator: a search that returns fewer than k results is not rewarded for it)."""
+    if k <= 0:
+        raise ValueError("k must be positive")
+    return sum(relevance[:k]) / k
 
 
 def hit_at_k(relevance: Sequence[bool], k: int) -> float:

@@ -237,7 +237,7 @@ async def run_benchmark(
             started = time.perf_counter()
             result = await pipeline.run(item.question, workspace_id, collections, config.options)
             elapsed = (time.perf_counter() - started) * 1000
-            queries.append(_score(item, result.hits, ks, elapsed))
+            queries.append(score_query(item, result.hits, ks, elapsed))
         reports.append(
             ConfigReport(
                 name=config.name,
@@ -256,7 +256,9 @@ async def run_benchmark(
     return Report({"questions": len(items), **(meta or {})}, reports, ks)
 
 
-def _score(item: GoldenItem, hits: list[Hit], ks: tuple[int, ...], elapsed: float) -> QueryResult:
+def score_query(
+    item: GoldenItem, hits: list[Hit], ks: tuple[int, ...], elapsed: float
+) -> QueryResult:
     relevance, satisfied = judge(hits, item)
     total = len(item.evidence)
     metrics: dict[str, float] = {"mrr": reciprocal_rank(relevance)}
