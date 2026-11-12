@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.service import AgenticAnswerService
 from app.api.answer import SSE_HEADERS, AnswerOut, policy_of, to_exception
 from app.api.memory import load_facts
 from app.core.auth import ViewerAccess, WorkspaceAccess
@@ -31,7 +32,6 @@ from app.db.models import Conversation, Message, MessageRole
 from app.generate import memory as memory_logic
 from app.generate.events import Event
 from app.generate.options import AnswerOptions
-from app.generate.service import AnswerService
 
 log = logging.getLogger("atlas.conversations")
 
@@ -143,7 +143,8 @@ def stored_meta(done: dict[str, Any]) -> dict[str, Any]:
     sources = [{k: v for k, v in s.items() if k != "text"} for s in done.get("sources", [])]
     keep = (
         "abstained", "refused", "reason", "confidence", "grounding", "guardrails", "prompt",
-        "model", "warnings", "memory", "related", "inferred_filters",
+        "model", "warnings", "memory", "related", "inferred_filters", "agent", "verification",
+        "run_id",
     )  # fmt: skip
     return {**{k: done.get(k) for k in keep}, "sources": sources}
 
@@ -267,7 +268,12 @@ async def run_turn(
         await load_facts(session, access.workspace.id), settings.memory_max_facts
     )
     policy = policy_of(access.workspace)
-    service = AnswerService(request.app.state.providers, request.app.state.blobs, settings)
+    service = AgenticAnswerService(
+        request.app.state.providers,
+        request.app.state.blobs,
+        settings,
+        request.app.state.sessionmaker,
+    )
     options = AnswerOptions(**body.model_dump(include=set(AnswerOptions.model_fields)))
     prepared = await service.prepare(
         session, access.workspace.id, options, policy, has_history=bool(history)
@@ -281,6 +287,7 @@ async def run_turn(
         history=history,
         summary_text=conversation.summary,
         facts=facts,
+        user_id=access.user.id,
     ):
         if event.name != "done":
             yield event
@@ -385,7 +392,9 @@ async def send_message(
             settings.answer_history_messages,
         )
     )
-    await AnswerService(request.app.state.providers, request.app.state.blobs, settings).prepare(
+    await AgenticAnswerService(
+        request.app.state.providers, request.app.state.blobs, settings
+    ).prepare(
         session,
         access.workspace.id,
         AnswerOptions(**body.model_dump(include=set(AnswerOptions.model_fields))),

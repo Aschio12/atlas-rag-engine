@@ -10,6 +10,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.agents.service import AgenticAnswerService
 from app.api.memory import load_facts
 from app.api.search import PassageOut
 from app.core.auth import ViewerAccess
@@ -19,7 +20,6 @@ from app.db.models import Workspace
 from app.generate.memory import facts_for_prompt
 from app.generate.options import AnswerOptions
 from app.generate.policy import WorkspacePolicy
-from app.generate.service import AnswerService
 from app.providers.errors import ProviderError
 from app.retrieve.filters import MetadataFilter
 from app.retrieve.transform import Turn
@@ -71,6 +71,8 @@ class SourceOut(BaseModel):
     tokens: int
     text: str
     flagged: str | None = None
+    kind: str = "passage"
+    url: str | None = None
 
 
 class ConfidenceOut(BaseModel):
@@ -97,6 +99,11 @@ class AnswerOut(BaseModel):
     usage: dict[str, Any]
     warnings: list[str]
     memory: dict[str, Any] = Field(description="What the prompt carried: facts, summary, turns")
+    agent: dict[str, Any] | None = Field(
+        None, description="How an agent run went: route, plan, budget"
+    )
+    verification: dict[str, Any] | None = Field(None, description="Claim-by-claim check (agent)")
+    run_id: str | None = Field(None, description="The run record with its steps (GET /runs/{id})")
     retrieval_trace: dict[str, Any] | None
 
 
@@ -136,7 +143,12 @@ async def answer(
     removed) or `error`.
     """
     policy = policy_of(access.workspace)
-    service = AnswerService(request.app.state.providers, request.app.state.blobs, settings)
+    service = AgenticAnswerService(
+        request.app.state.providers,
+        request.app.state.blobs,
+        settings,
+        request.app.state.sessionmaker,
+    )
     workspace_id = access.workspace.id
     options = AnswerOptions(**body.model_dump(include=set(AnswerOptions.model_fields)))
     facts = facts_for_prompt(await load_facts(session, workspace_id), settings.memory_max_facts)
@@ -153,6 +165,7 @@ async def answer(
             policy,
             history=body.history,
             facts=facts,
+            user_id=access.user.id,
         ):
             if event.name == "error":
                 raise to_exception(event.data)
@@ -170,7 +183,14 @@ async def answer(
                 own, workspace_id, options, policy, has_history=bool(body.history)
             )
             async for event in service.run(
-                own, workspace_id, body.question, ready, policy, history=body.history, facts=facts
+                own,
+                workspace_id,
+                body.question,
+                ready,
+                policy,
+                history=body.history,
+                facts=facts,
+                user_id=access.user.id,
             ):
                 yield event.sse()
 
