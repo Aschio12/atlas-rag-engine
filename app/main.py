@@ -5,11 +5,13 @@ from fastapi import FastAPI
 from app.agents.manager import RunManager
 from app.agents.runs import interrupt_running
 from app.api import health, v1
+from app.core import tracing
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
 from app.db.session import make_engine, make_sessionmaker
+from app.eval.service import interrupt_running as interrupt_evals
 from app.graph.runner import GraphRunner
 from app.ingest.fetch import fetch_url, system_resolver
 from app.ingest.sources import SyncRunner
@@ -28,21 +30,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     sessionmaker = make_sessionmaker(engine)
     graph_runner = GraphRunner(sessionmaker, providers, settings)
     run_manager = RunManager(sessionmaker)
+    eval_manager = RunManager(sessionmaker, max_concurrent=1)
     worker = Worker(sessionmaker, settings, blobs, providers, graph_runner=graph_runner)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await app.state.sync_runner.recover()  # syncs cut short by the last shutdown
         await interrupt_running(sessionmaker)  # agent runs whose process died
+        await interrupt_evals(sessionmaker)
+        tracing.setup(
+            settings.otel_exporter_otlp_endpoint,
+            settings.otel_service_name,
+            settings.otel_exporter_otlp_headers,
+        )  # a no-op without an endpoint
         if settings.worker_enabled:
             worker.start()
         yield
         await app.state.sync_runner.shutdown()
         await run_manager.shutdown()
+        await eval_manager.shutdown()
         await graph_runner.shutdown()
         await worker.stop()
         await providers.aclose()
         await engine.dispose()
+        tracing.reset()  # flush queued spans
 
     app = FastAPI(title="Atlas RAG Engine", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
@@ -56,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sync_runner = SyncRunner(app)
     app.state.graph_runner = graph_runner
     app.state.run_manager = run_manager
+    app.state.eval_manager = eval_manager
 
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)

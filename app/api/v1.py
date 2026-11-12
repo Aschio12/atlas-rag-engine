@@ -10,6 +10,7 @@ from app.api import (
     collections,
     conversations,
     documents,
+    eval,
     graph,
     jobs,
     memory,
@@ -41,4 +42,5 @@ router.include_router(memory.router)
 router.include_router(conversations.router)
 router.include_router(prompts.router)
 router.include_router(agents.router)
+router.include_router(eval.router)
 router.include_router(graph.router)
