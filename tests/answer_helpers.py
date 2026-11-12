@@ -10,8 +10,10 @@ SHIPPING = "Orders ship from the warehouse in Rotterdam within two business days
 HANDBOOK = f"# Policies\n\n## Refunds\n\n{REFUNDS}\n\n## Shipping\n\n{SHIPPING}\n"
 
 
-async def add_doc(client, app, space, text=HANDBOOK, name="handbook.md", **form):
-    files = {"file": (name, io.BytesIO(text.encode()), "text/markdown")}
+async def add_doc(
+    client, app, space, text=HANDBOOK, name="handbook.md", content_type="text/markdown", **form
+):
+    files = {"file": (name, io.BytesIO(text.encode()), content_type)}
     r = await client.post(space["url"], files=files, data=form, headers=space["headers"])
     assert r.status_code == 201, r.text
     while await app.state.worker.run_once():

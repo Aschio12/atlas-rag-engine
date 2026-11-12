@@ -35,6 +35,7 @@ async def test_a_new_workspace_has_the_default_policy(client, space):
         "pii": "off",
         "injection": "flag",
         "abstain_below": None,
+        "allowed_tools": None,
     }
 
 
@@ -188,3 +189,25 @@ async def test_policy_is_stored_with_the_workspace_as_plain_json(client, app, sp
     async with app.state.sessionmaker() as s:
         raw = (await s.execute(select(Workspace.policy))).scalar_one()
     assert json.loads(json.dumps(raw))["blocked_terms"] == ["x y"] and raw["pii"] == "all"
+
+
+async def test_the_tool_allowlist_is_stored_and_unknown_tools_are_refused(client, space):
+    ok = await client.put(
+        url(space),
+        json={"allowed_tools": ["search_collection", "calculator"]},
+        headers=space["headers"],
+    )
+    assert ok.status_code == 200 and ok.json()["allowed_tools"] == [
+        "search_collection",
+        "calculator",
+    ]
+    assert (await client.get(url(space), headers=space["headers"])).json()["allowed_tools"] == [
+        "search_collection",
+        "calculator",
+    ]
+    bad = await client.put(
+        url(space), json={"allowed_tools": ["calculator", "telepathy"]}, headers=space["headers"]
+    )
+    assert bad.status_code == 400 and "telepathy" in bad.json()["detail"]
+    cleared = await client.put(url(space), json={"allowed_tools": None}, headers=space["headers"])
+    assert cleared.json()["allowed_tools"] is None
