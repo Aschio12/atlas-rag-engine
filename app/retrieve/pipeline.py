@@ -12,12 +12,16 @@ from __future__ import annotations
 import asyncio
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Collection
+from app.graph.config import GraphConfig
+from app.graph.search import GraphSearch
+from app.ingest.vectors import vector_collection
+from app.providers.base import ScoredPoint
 from app.providers.errors import ProviderError
 from app.providers.registry import Providers
 from app.retrieve.candidates import Candidate, fetch_size, search_dense, search_sparse
@@ -56,6 +60,7 @@ class Job:
 class Channel:
     job: Job
     candidates: list[Candidate]  # servable, one per chunk, best first
+    notes: dict[uuid.UUID, list[str]] = field(default_factory=dict)  # why, per chunk (graph)
 
     @property
     def label(self) -> str:
@@ -333,9 +338,14 @@ class RetrievalPipeline:
         if extra:
             trace.add("variant_search", started, channels=extra)
 
+        graph_hits = await self._graph_hits(
+            jobs[0].text, collections, metadata, workspace_id, options, trace, vectors, models
+        )
         started = time.perf_counter()
         rows = await load_rows(
-            self._session, {i for cs in found for c in cs if (i := chunk_id_of(c.point))}
+            self._session,
+            {i for cs in found for c in cs if (i := chunk_id_of(c.point))}
+            | {h.chunk_id for _, h in graph_hits},
         )
         channels: list[Channel] = []
         totals = {"missing": 0, "stale": 0, "folded_into_chunk": 0, "below_min_score": 0}
@@ -364,8 +374,91 @@ class RetrievalPipeline:
             per_channel[job.label] = {**stats, "kept": len(kept), "top": top}
             for key in totals:
                 totals[key] += stats[key]
+        if graph_hits:
+            candidates, notes = [], {}
+            for col, hit in graph_hits:
+                row = rows.get(hit.chunk_id)
+                if row is None:
+                    continue
+                version = ((row[1].meta or {}).get("indexing") or {}).get("version")
+                payload = {"chunk_id": str(hit.chunk_id), "kind": "chunk", "index_version": version}
+                candidates.append(
+                    Candidate(ScoredPoint(str(hit.chunk_id), hit.score, payload), col)
+                )
+                notes[hit.chunk_id] = hit.reasons
+            candidates.sort(key=lambda c: (-c.point.score, c.point.id))
+            kept, stats = resolve(candidates, rows)
+            stats["below_min_score"] = 0
+            kept = kept[: options.pool]
+            job = Job("graph", "graph", jobs[0].text)
+            channels.append(Channel(job, kept, notes))
+            top = []
+            for rank, cand in enumerate(kept[:SNAPSHOT_SIZE], start=1):
+                chunk_id = chunk_id_of(cand.point)
+                _remember(trace, chunk_id, rows)
+                top.append(
+                    {
+                        "chunk_id": str(chunk_id),
+                        "rank": rank,
+                        "score": cand.point.score,
+                        "via": "graph",
+                    }
+                )
+            per_channel["graph"] = {**stats, "kept": len(kept), "top": top}
+            for key in totals:
+                totals[key] += stats[key]
         trace.add("resolve", started, channels=per_channel, **totals)
         return channels, rows
+
+    async def _graph_hits(
+        self, text, collections, metadata, workspace_id, options, trace, vectors, models
+    ):
+        """Passages the knowledge graph points to, for the collections that have one, limited to
+        what the request's metadata filters allow."""
+        if not options.graph.enabled:
+            return []
+        started = time.perf_counter()
+        search = GraphSearch(self._session, self._providers)
+        llm = self._providers.llm if options.graph.mode == "dual" else None
+        out: list[tuple] = []
+        details: dict = {}
+        for col in collections:
+            if not GraphConfig.model_validate(col.graph_config or {}).enabled:
+                continue
+            result = await search.search(
+                text, col, options.graph.mode, hops=options.graph.hops, limit=options.pool, llm=llm
+            )
+            hits = result.chunks
+            if metadata and hits:
+                vector = vectors.get((col.embed_model, text))
+                if vector is None:
+                    (vector,) = await self._providers.embedder_for(col.embed_model).embed([text])
+                allowed = await self._providers.vector_store.search(
+                    vector_collection(col.id),
+                    vector,
+                    len(hits) * 3,
+                    filters={
+                        **metadata.filters,
+                        "workspace_id": str(workspace_id),
+                        "collection_id": str(col.id),
+                        "chunk_id": [str(h.chunk_id) for h in hits],
+                    },
+                    exclude=metadata.exclude or None,
+                )
+                ok = {p.payload.get("chunk_id") for p in allowed}
+                hits = [h for h in hits if str(h.chunk_id) in ok]
+            details[str(col.id)] = {
+                "chunks": len(hits),
+                "entities": result.entities[:8],
+                "relations": result.relations[:8],
+                "communities": [
+                    {"title": c["title"], "score": c["score"]} for c in result.communities[:4]
+                ],
+                "notes": result.notes,
+            }
+            out += [(col, h) for h in hits]
+        trace.add("graph_search", started, mode=options.graph.mode, collections=details)
+        return out
 
     def _rank(
         self,
@@ -472,6 +565,9 @@ def _remember(trace: RetrievalTrace, chunk_id: uuid.UUID, rows: dict[uuid.UUID, 
 
 
 def _channel_reason(channel: Channel, rank: int, cand: Candidate, chunk) -> str:
+    if channel.kind == "graph":
+        why = "; ".join(channel.notes.get(chunk_id_of(cand.point), [])[:3])
+        return f"graph: score {cand.point.score:.3f} (rank {rank})" + (f"; {why}" if why else "")
     via = f" for {channel.job.text[:80]!r}" if channel.job.variant else ""
     if channel.kind == "dense":
         return f"{channel.label}: cosine similarity {cand.point.score:.4f} (rank {rank}){via}"

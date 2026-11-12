@@ -16,6 +16,7 @@ from app.core.auth import AdminAccess, MemberAccess, ViewerAccess
 from app.core.deps import BlobsDep, SessionDep, SettingsDep
 from app.core.errors import Conflict, NotFound
 from app.db.models import ChunkingStrategy, Collection, Document
+from app.graph.config import GraphConfig
 from app.ingest import keys
 from app.ingest.chunking import ChunkingConfig
 from app.ingest.enrichment.config import EnrichmentConfig
@@ -43,6 +44,11 @@ class CollectionCreate(BaseModel):
         default_factory=EnrichmentConfig,
         description="Per-chunk enrichment (language, keywords, optional LLM summaries and "
         "hypothetical questions).",
+    )
+    graph: GraphConfig = Field(
+        default_factory=GraphConfig,
+        description="Build a knowledge graph of entities and relations while ingesting "
+        "(off by default).",
     )
     embed_model: str | None = Field(
         default=None,
@@ -80,6 +86,8 @@ class CollectionOut(BaseModel):
     chunking_strategy: ChunkingStrategy
     chunking_config: ChunkingConfig
     enrichment: EnrichmentConfig
+    graph: GraphConfig
+    graph_state: dict
     embed_model: str
     document_count: int
     created_at: datetime
@@ -100,6 +108,8 @@ def to_out(c: Collection, document_count: int) -> CollectionOut:
         chunking_strategy=c.chunking_strategy,
         chunking_config=ChunkingConfig(**(c.chunking_config or {})),
         enrichment=EnrichmentConfig(**(c.enrichment_config or {})),
+        graph=GraphConfig(**(c.graph_config or {})),
+        graph_state=c.graph_state or {},
         embed_model=c.embed_model,
         document_count=document_count,
         created_at=c.created_at,
@@ -154,6 +164,7 @@ async def create_collection(
         chunking_strategy=body.chunking_strategy,
         chunking_config=body.chunking_config.model_dump(),
         enrichment_config=body.enrichment.model_dump(),
+        graph_config=body.graph.model_dump(),
         embed_model=body.embed_model or settings.resolved_embed_model,
     )
     session.add(collection)

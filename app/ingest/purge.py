@@ -15,6 +15,7 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 
+from app.graph.vectors import graph_collection
 from app.ingest.vectors import vector_collection
 from app.providers.registry import Providers
 
@@ -58,6 +59,7 @@ async def purge_document(providers: Providers, collection_id: uuid.UUID, documen
 async def purge_collection(providers: Providers, collection_id: uuid.UUID) -> None:
     """Drop a collection's whole vector collection and run cleanup hooks."""
     await providers.vector_store.drop_collection(vector_collection(collection_id))
+    await providers.vector_store.drop_collection(graph_collection(collection_id))
     for hook in list(_collection_hooks):
         await hook(collection_id)
 

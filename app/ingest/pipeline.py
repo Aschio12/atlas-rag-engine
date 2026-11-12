@@ -38,6 +38,7 @@ class StageContext:
     collection: Collection
     ocr: OcrEngine | None = None
     options: dict = field(default_factory=dict)  # per-job switches, e.g. {"reparse": False}
+    graph_runner: object | None = None  # schedules community rebuilds after graph changes
     # Report progress within the stage: 0.0 (just started) to 1.0 (finished).
     progress: Callable[[float], Awaitable[None]] = _no_progress
 
@@ -48,6 +49,7 @@ StageList = list[tuple[JobState, Stage]]
 
 def default_stages() -> StageList:
     """Stages are appended here as the phases that implement them land."""
+    from app.graph.stage import graph_stage
     from app.ingest.stages import (  # stages import this module
         chunk_stage,
         embed_stage,
@@ -62,4 +64,5 @@ def default_stages() -> StageList:
         (JobState.ENRICHING, enrich_stage),
         (JobState.EMBEDDING, embed_stage),
         (JobState.INDEXING, index_stage),
+        (JobState.INDEXING, graph_stage),  # after indexing: a graph problem never hides a document
     ]

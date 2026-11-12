@@ -127,6 +127,19 @@ class ContextBlock:
     # can point at the exact passages that matched, not only at the whole block
     passages: list[Passage] = field(default_factory=list)
 
+    @property
+    def kind(self) -> str:
+        """passage, or what else the block is: a SQL result, a document read, a web result."""
+        for note in self.notes:
+            for kind in ("sql", "read", "web"):
+                if note.startswith(f"{kind}:"):
+                    return kind
+        return "passage"
+
+    @property
+    def url(self) -> str | None:
+        return next((n[4:] for n in self.notes if n.startswith("web:")), None)
+
 
 @dataclass
 class ContextResult:

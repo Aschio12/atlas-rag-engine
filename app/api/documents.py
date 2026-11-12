@@ -23,6 +23,9 @@ from app.core.errors import (
     UpstreamError,
 )
 from app.db.models import Collection, Document, DocumentStatus, IngestJob, JobState
+from app.graph.config import GraphConfig
+from app.graph.store import forget_document
+from app.graph.vectors import remove as remove_graph_vectors
 from app.ingest import keys
 from app.ingest.attributes import Attributes, validate_attributes
 from app.ingest.fetch import FetchError
@@ -484,8 +487,20 @@ async def delete_document(
     # Derived indexes first: if the vector store is down this fails with a 502 and the document
     # is still there to retry, rather than leaving vectors that nothing refers to.
     await purge_document(request.app.state.providers, collection.id, doc.id)
+    graph_changed = False
+    if GraphConfig.model_validate(collection.graph_config or {}).enabled:
+        gone = await forget_document(session, collection.id, doc.id)
+        await remove_graph_vectors(
+            request.app.state.providers,
+            collection.id,
+            [*gone.removed_entities, *gone.removed_relations],
+        )
+        collection.graph_state = {**(collection.graph_state or {}), "stale": True}
+        graph_changed = True
     await session.delete(doc)
     await session.commit()
+    if graph_changed and (runner := getattr(request.app.state, "graph_runner", None)):
+        runner.schedule(collection.id)  # the communities are rebuilt after a quiet moment
     # After the commit: a leftover blob is harmless, a row pointing at a missing blob is not.
     await blobs.delete_prefix(prefix)
     return Response(status_code=204)

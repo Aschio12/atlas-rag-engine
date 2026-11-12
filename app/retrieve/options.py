@@ -22,6 +22,9 @@ class FusionOptions(BaseModel):
 
     method: Literal["rrf", "weighted"] = "rrf"
     k: int = Field(60, ge=1, le=1000, description="RRF damping constant")
+    graph_weight: float = Field(
+        1.0, ge=0, le=10, description="Weight of the knowledge-graph ranking"
+    )
     variant_weight: float = Field(
         1.0, ge=0, le=10, description="Weight of the extra searches from query transforms"
     )
@@ -35,7 +38,23 @@ class FusionOptions(BaseModel):
         return self
 
     def weights(self) -> dict[str, float]:
-        return {"dense": self.dense_weight, "sparse": self.sparse_weight}
+        return {
+            "dense": self.dense_weight,
+            "sparse": self.sparse_weight,
+            "graph": self.graph_weight,
+        }
+
+
+class GraphOptions(BaseModel):
+    """Also find passages through the knowledge graph (Phase 5.7), fused with the other results."""
+
+    enabled: bool = False
+    mode: Literal["local", "global", "dual"] = Field(
+        "dual",
+        description="local: around the entities the question names. global: from community "
+        "summaries. dual: both, with keywords split into specific and general (LightRAG style)",
+    )
+    hops: int = Field(1, ge=1, le=3, description="How far to walk from the matched entities")
 
 
 class RerankOptions(BaseModel):
@@ -76,6 +95,7 @@ class RetrievalOptions(BaseModel):
         None, ge=-1, le=1, description="Dense mode only: drop passages less similar than this"
     )
     fusion: FusionOptions = Field(default_factory=FusionOptions)
+    graph: GraphOptions = Field(default_factory=GraphOptions)
     rerank: RerankOptions = Field(default_factory=RerankOptions)
     transforms: TransformOptions = Field(default_factory=TransformOptions)
     self_query: SelfQueryOptions = Field(default_factory=SelfQueryOptions)

@@ -40,7 +40,9 @@ class Worker:
         stages: StageList | None = None,
         lease_s: float = LEASE_S,
         ocr: OcrEngine | None = None,
+        graph_runner: object | None = None,
     ):
+        self.graph_runner = graph_runner
         self.sessionmaker = sessionmaker
         self.settings = settings
         self.blobs = blobs
@@ -189,6 +191,7 @@ class Worker:
                         ocr=self.ocr,
                         options=claim.options,
                         progress=report,
+                        graph_runner=self.graph_runner,
                     )
                 )
                 await s.commit()
