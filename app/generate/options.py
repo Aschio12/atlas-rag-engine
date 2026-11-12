@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.agents.options import AgentOptions
 from app.generate.policy import InjectionMode, PiiMode
 from app.retrieve.filters import MAX_CONDITIONS, FilterError, MetadataFilter, compile_filters
 from app.retrieve.options import RetrievalOptions
@@ -44,6 +46,12 @@ class AnswerOptions(BaseModel):
     rewrite_follow_ups: bool = Field(
         True, description="Make a follow-up question stand alone before searching"
     )
+    strategy: Literal["simple", "auto", "agent"] = Field(
+        "simple",
+        description="simple: search once and answer. auto: a router picks the cheapest strategy "
+        "that fits (small talk gets a reply, hard questions an agent). agent: always use the agent",
+    )
+    agent: AgentOptions = Field(default_factory=AgentOptions)
 
     @model_validator(mode="after")
     def _filters_are_consistent(self) -> AnswerOptions:

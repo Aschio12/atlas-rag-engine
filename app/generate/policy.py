@@ -40,6 +40,11 @@ class WorkspacePolicy(BaseModel):
     abstain_below: float | None = Field(
         None, ge=0, le=1, description="Answer only above this confidence (default: the server's)"
     )
+    allowed_tools: list[str] | None = Field(
+        None,
+        max_length=20,
+        description="Tools agents may use here (default: every configured tool)",
+    )
 
     @field_validator("blocked_terms")
     @classmethod

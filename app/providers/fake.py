@@ -78,6 +78,10 @@ def _scripted_reply(prompt: str) -> str | None:
             "Reply with the updated summary only.", ""
         )
         return " ".join(recent.split())[:400]
+    if "Reply with JSON only" in prompt:
+        # Echoing the prompt would hand back its own example JSON as if it were an answer. A model
+        # that cannot produce structure says so, and the callers fall back to their rules.
+        return "I can't produce structured output."
     return _extractive_answer(prompt)
 
 

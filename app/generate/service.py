@@ -21,7 +21,7 @@ import secrets
 import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
@@ -76,6 +76,37 @@ class Prepared:
     options: AnswerOptions
 
 
+@dataclass
+class Gathered:
+    """What was retrieved for an answer: from one search, or an agent's several."""
+
+    blocks: list[ContextBlock]
+    hits: list[Hit]
+    trace: dict[str, Any] | None
+    inferred: list[dict[str, Any]] = field(default_factory=list)
+    retrieved_ms: float = 0.0
+
+
+@dataclass
+class AnswerContext:
+    session: Any
+    workspace_id: uuid.UUID
+    question: str
+    asked: str  # the question as the model sees it (redacted when the policy says so)
+    prepared: Prepared
+    policy: WorkspacePolicy
+    turns: list[Turn]
+    summary_text: str
+    facts: list[str]
+    redactor: Redactor | None
+    redact_all: bool
+    started: float
+    base: dict[str, Any]
+    guardrails: dict[str, Any]
+    warnings: list[str]
+    refusal: dict[str, Any] | None = None
+
+
 class AnswerError(Exception):
     """An error event, turned back into an exception for callers that want one."""
 
@@ -104,6 +135,8 @@ def source_dict(
         "passages": [_passage(p) for p in block.passages],
         "score": block.score,
         "tokens": block.tokens,
+        "kind": block.kind,
+        "url": block.url,
         "text": block.text if text is None else text,
     }
     if flagged:
@@ -261,6 +294,39 @@ class AnswerService:
     async def _run(
         self, session, workspace_id, question, prepared, policy, history, summary_text, facts
     ) -> AsyncIterator[Event]:
+        ctx = self.begin(
+            session, workspace_id, question, prepared, policy, history, summary_text, facts
+        )
+        if ctx.refusal is not None:
+            yield Event("done", ctx.refusal)
+            return
+
+        # 2. retrieval
+        pipeline = RetrievalPipeline(session, self._providers, self._blobs)
+        result = await pipeline.run(
+            ctx.asked,
+            workspace_id,
+            prepared.collections,
+            prepared.retrieval,
+            prepared.options.filters,
+            ctx.turns,
+        )
+        ctx.warnings.extend(result.warnings)
+        gathered = Gathered(
+            blocks=list(result.context.blocks) if result.context else [],
+            hits=result.hits,
+            trace=result.trace.to_dict(),
+            inferred=[f.model_dump() for f in result.inferred],
+            retrieved_ms=(time.perf_counter() - ctx.started) * 1000,
+        )
+        async for event in self.respond(ctx, gathered):
+            yield event
+
+    def begin(
+        self, session, workspace_id, question, prepared, policy, history, summary_text, facts
+    ) -> AnswerContext:
+        """Everything an answer needs before it has any sources: the workspace's rules about what
+        may be asked (a refusal is returned in `refusal`), redaction and the base of the payload."""
         started = time.perf_counter()
         guardrails: dict[str, Any] = {
             "injection": [],
@@ -274,35 +340,44 @@ class AnswerService:
             "guardrails": guardrails,
             "memory": {"facts": len(facts), "summary": bool(summary_text), "turns": len(history)},
         }
-
-        # 1. the workspace's rules about what may be asked
-        if term := violated_term(policy, question):
-            guardrails["blocked_term"] = term
-            yield Event(
-                "done", self._refusal(base, policy.refusal_message, started, "blocked_question")
-            )
-            return
-
         redactor = Redactor() if prepared.pii != "off" else None
         redact_all = prepared.pii == "all" and redactor is not None
-        asked = redactor.redact(question) if redact_all else question
-
-        # 2. retrieval
-        pipeline = RetrievalPipeline(session, self._providers, self._blobs)
         turns = list(history)
         if redact_all:
             turns = [Turn(role=t.role, content=redactor.redact(t.content)) for t in turns]
-        result = await pipeline.run(
-            asked,
-            workspace_id,
-            prepared.collections,
-            prepared.retrieval,
-            prepared.options.filters,
-            turns,
-        )
-        retrieved_ms = (time.perf_counter() - started) * 1000
-        warnings.extend(result.warnings)
-        blocks = list(result.context.blocks) if result.context else []
+        ctx = AnswerContext(
+            session=session, workspace_id=workspace_id, question=question,
+            asked=redactor.redact(question) if redact_all else question,
+            prepared=prepared, policy=policy, turns=turns, summary_text=summary_text,
+            facts=list(facts), redactor=redactor, redact_all=redact_all, started=started,
+            base=base, guardrails=guardrails, warnings=warnings,
+        )  # fmt: skip
+        if term := violated_term(policy, question):
+            guardrails["blocked_term"] = term
+            ctx.refusal = self._refusal(base, policy.refusal_message, started, "blocked_question")
+        return ctx
+
+    async def respond(
+        self,
+        ctx: AnswerContext,
+        gathered: Gathered,
+        *,
+        hold_tokens: bool = False,
+        feedback: str = "",
+        task: str = "",
+    ) -> AsyncIterator[Event]:
+        """Answer from `gathered` sources: screen them, decide whether they are enough, prompt the
+        model, stream, then validate. `hold_tokens` releases the text only after the checks (an
+        agent verifies before showing anything); `feedback` asks the model to fix problems a
+        verifier found in an earlier draft. `task` adds an instruction about the shape of the
+        answer (a report section, a summary) while keeping it grounded in the sources."""
+        asked, prepared, policy = ctx.asked, ctx.prepared, ctx.policy
+        turns, summary_text, facts = ctx.turns, ctx.summary_text, ctx.facts
+        redactor, redact_all, started = ctx.redactor, ctx.redact_all, ctx.started
+        base, guardrails, warnings = ctx.base, ctx.guardrails, ctx.warnings
+        result = gathered
+        retrieved_ms = gathered.retrieved_ms
+        blocks = list(gathered.blocks)
 
         # 3. guardrails on the retrieved passages
         flagged: dict[str, str] = {}
@@ -343,14 +418,14 @@ class AnswerService:
                 "hits": [hit_dict(h) for h in result.hits],
                 "sources": sources,
                 "confidence": confidence_dict(before),
-                "inferred_filters": [f.model_dump() for f in result.inferred],
+                "inferred_filters": result.inferred,
                 "guardrails": guardrails,
                 "warnings": list(warnings),
             },
         )
-        trace = result.trace.to_dict()
-        if redact_all:
-            for card in trace["chunks"].values():
+        trace = result.trace
+        if redact_all and trace:
+            for card in trace.get("chunks", {}).values():
                 card["preview"] = redactor.redact(card["preview"])
         if not blocks or before.abstain:
             reason = "no_sources" if not blocks else "low_confidence"
@@ -377,10 +452,15 @@ class AnswerService:
         sources_text = render_sources(blocks, texts=texts, flagged=flagged)
         messages = [ChatMessage("system", system, cache=True)]
         messages += [ChatMessage(t.role, t.content) for t in turns]
-        messages.append(ChatMessage("user", user_message(sources_text, asked)))
+        content = user_message(sources_text, asked)
+        if task:
+            content += f"\n\nTask: {task}"
+        if feedback:
+            content += f"\n\nA reviewer found problems in an earlier draft. Fix them:\n{feedback}"
+        messages.append(ChatMessage("user", content))
 
         # 6. generate, streaming; hold the text back when it must be checked before release
-        buffered = bool(policy.blocked_terms) or redact_all
+        buffered = bool(policy.blocked_terms) or redact_all or hold_tokens
         gate, scanner = PrefixGate(), CitationScanner({b.label for b in blocks})
         by_label = {b.label: b for b in blocks}
         parts: list[str] = []
@@ -482,7 +562,7 @@ class AnswerService:
                 "confidence": confidence_dict(finished),
                 "sources": sources,
                 "related": [],
-                "inferred_filters": [f.model_dump() for f in result.inferred],
+                "inferred_filters": result.inferred,
                 "usage": usage_data,
                 "retrieval_trace": trace,
             },
