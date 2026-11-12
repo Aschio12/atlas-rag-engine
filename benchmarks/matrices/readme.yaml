@@ -1,0 +1,26 @@
+name: readme-ablation
+description: >
+  Chunking x retrieval x reranking x agent on the Kestrel suite, with the deterministic fake
+  providers. It shows which choices move the metrics in this setup; it does not show how real
+  embedding models or LLMs behave.
+base:
+  retrieval: {top_k: 8}
+  chunking: {target_tokens: 128, overlap_tokens: 16, max_tokens: 256}
+  answer: {judge: lexical}
+axes:
+  chunker:
+    fixed: {chunking_strategy: fixed}
+    recursive: {chunking_strategy: recursive}
+    parent-child:
+      chunking_strategy: parent_child
+      chunking: {parent_tokens: 512, child_tokens: 128}
+  retriever:
+    dense: {retrieval: {mode: dense}}
+    sparse: {retrieval: {mode: sparse}}
+    hybrid: {retrieval: {mode: hybrid}}
+  reranker:
+    off: {retrieval: {rerank: {enabled: false}}}
+    on: {retrieval: {rerank: {enabled: true}}}
+  agent:
+    off: {answer: {strategy: simple}}
+    on: {answer: {strategy: agent}}

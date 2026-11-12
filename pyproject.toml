@@ -19,6 +19,9 @@ dependencies = [
     "networkx>=3",  # community detection in the knowledge graph
 ]
 
+[project.scripts]
+atlas = "app.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
@@ -30,6 +33,15 @@ dev = [
     "fpdf2>=2.8",
     "python-docx>=1.1",
     "python-pptx>=1.0",
+    # The tracing tests use an in-memory exporter; the OTLP exporter is the `otel` extra.
+    "opentelemetry-api>=1.25",
+    "opentelemetry-sdk>=1.25",
+]
+# Optional tracing: export spans to Phoenix, Langfuse or any OTLP/HTTP collector.
+otel = [
+    "opentelemetry-api>=1.25",
+    "opentelemetry-sdk>=1.25",
+    "opentelemetry-exporter-otlp-proto-http>=1.25",
 ]
 # Optional OCR for scanned PDFs (also needs the `tesseract` binary on PATH).
 ocr = ["pytesseract>=0.3.10"]

@@ -1,0 +1,4068 @@
+{
+  "meta": {
+    "suite": "kestrel-docs",
+    "corpus": "12 documents from corpus",
+    "subset": "all questions",
+    "golden": {
+      "questions": 73,
+      "answerable": 59,
+      "unanswerable": 14,
+      "unreviewed": 0,
+      "smoke": 24,
+      "by_tag": {
+        "keyword": 18,
+        "multi": 16,
+        "near-miss": 8,
+        "paraphrase": 25,
+        "unanswerable": 6
+      },
+      "by_source": {
+        "hand": 73,
+        "generated": 0,
+        "feedback": 0
+      }
+    },
+    "llm": "fake:fake-llm",
+    "embedding": "fake:fake-embed",
+    "reranker": "fake:fake-rerank",
+    "vector store": "memory"
+  },
+  "config": {
+    "name": "hybrid-rerank",
+    "description": "",
+    "chunking_strategy": "recursive",
+    "chunking": {
+      "target_tokens": 128,
+      "overlap_tokens": 16,
+      "max_tokens": 256,
+      "breakpoint_percentile": 90.0,
+      "parent_tokens": 1200,
+      "child_tokens": 200,
+      "context_max_chunks": 500
+    },
+    "retrieval": {
+      "mode": "hybrid",
+      "top_k": 8,
+      "pool": 50,
+      "fusion": {
+        "method": "rrf",
+        "k": 60,
+        "graph_weight": 1.0,
+        "variant_weight": 1.0,
+        "dense_weight": 1.0,
+        "sparse_weight": 1.0
+      },
+      "graph": {
+        "enabled": false,
+        "mode": "dual",
+        "hops": 1
+      },
+      "rerank": {
+        "enabled": true,
+        "candidates": 50
+      },
+      "transforms": {
+        "rewrite": false,
+        "multi_query": false,
+        "multi_query_count": 3,
+        "hyde": false,
+        "step_back": false,
+        "decompose": false,
+        "max_sub_questions": 4
+      },
+      "self_query": {
+        "enabled": false,
+        "fallback": true
+      },
+      "context": {
+        "enabled": false,
+        "max_tokens": 3000,
+        "pool": 20,
+        "parent_expansion": true,
+        "neighbors": 0,
+        "dedupe": true,
+        "dedupe_threshold": 0.9,
+        "mmr": true,
+        "mmr_lambda": 0.7,
+        "order": "edges"
+      }
+    },
+    "answer": {
+      "enabled": true,
+      "strategy": "simple",
+      "agent": {
+        "max_steps": 4,
+        "max_iterations": 6,
+        "max_llm_calls": 14,
+        "max_tool_calls": 10,
+        "max_tokens": 40000,
+        "timeout_s": 90.0,
+        "corrective": true,
+        "max_corrections": 2,
+        "min_relevant": 1,
+        "verify": true,
+        "max_regenerations": 1,
+        "top_k": 5
+      },
+      "judge": "lexical",
+      "temperature": 0.0,
+      "max_tokens": 800
+    },
+    "ks": [
+      1,
+      3,
+      5,
+      10
+    ]
+  },
+  "counts": {
+    "questions": 73,
+    "answerable": 59,
+    "unanswerable": 14,
+    "answered": 59,
+    "errors": 0
+  },
+  "metrics": {
+    "hit@1": 0.677966,
+    "hit@3": 0.898305,
+    "hit@5": 0.932203,
+    "mrr": 0.7955,
+    "ndcg@1": 0.677966,
+    "ndcg@3": 0.778839,
+    "ndcg@5": 0.803447,
+    "precision@1": 0.677966,
+    "precision@3": 0.350282,
+    "precision@5": 0.227119,
+    "recall@1": 0.610169,
+    "recall@3": 0.872881,
+    "recall@5": 0.932203,
+    "answer_correctness": 0.417689,
+    "answer_relevancy": 0.45273,
+    "citation_precision": 0.550847,
+    "citation_recall": 0.90678,
+    "context_precision": 0.731719,
+    "context_recall": 0.983051,
+    "faithfulness": 1.0,
+    "answer_rate": 1.0,
+    "false_abstention_rate": 0.0,
+    "abstention_rate": 0.428571,
+    "latency_mean_ms": 67.353425,
+    "latency_p50_ms": 59.3,
+    "latency_p95_ms": 106.7,
+    "prompt_tokens_mean": 1048.273973,
+    "completion_tokens_mean": 28.068493
+  },
+  "by_tag": {
+    "keyword": {
+      "hit@1": 0.944444,
+      "hit@3": 1.0,
+      "hit@5": 1.0,
+      "mrr": 0.962963,
+      "ndcg@1": 0.944444,
+      "ndcg@3": 0.972222,
+      "ndcg@5": 0.972222,
+      "precision@1": 0.944444,
+      "precision@3": 0.333333,
+      "precision@5": 0.2,
+      "recall@1": 0.944444,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "answer_correctness": 0.526084,
+      "answer_relevancy": 0.52216,
+      "citation_precision": 0.555556,
+      "citation_recall": 1.0,
+      "context_precision": 0.972222,
+      "context_recall": 1.0,
+      "faithfulness": 1.0,
+      "answer_rate": 1.0,
+      "false_abstention_rate": 0.0,
+      "latency_mean_ms": 64.088889,
+      "latency_p50_ms": 53.0,
+      "latency_p95_ms": 176.4,
+      "prompt_tokens_mean": 1142.666667,
+      "completion_tokens_mean": 27.944444
+    },
+    "multi": {
+      "hit@1": 0.625,
+      "hit@3": 0.9375,
+      "hit@5": 0.9375,
+      "mrr": 0.778646,
+      "ndcg@1": 0.625,
+      "ndcg@3": 0.697872,
+      "ndcg@5": 0.734777,
+      "precision@1": 0.625,
+      "precision@3": 0.5,
+      "precision@5": 0.3375,
+      "recall@1": 0.375,
+      "recall@3": 0.84375,
+      "recall@5": 0.9375,
+      "answer_correctness": 0.40121,
+      "answer_relevancy": 0.462259,
+      "citation_precision": 0.71875,
+      "citation_recall": 0.90625,
+      "context_precision": 0.687982,
+      "context_recall": 1.0,
+      "faithfulness": 1.0,
+      "answer_rate": 1.0,
+      "false_abstention_rate": 0.0,
+      "latency_mean_ms": 63.34375,
+      "latency_p50_ms": 59.0,
+      "latency_p95_ms": 90.1,
+      "prompt_tokens_mean": 1132.3125,
+      "completion_tokens_mean": 29.3125
+    },
+    "near-miss": {
+      "abstention_rate": 0.0,
+      "latency_mean_ms": 62.4375,
+      "latency_p50_ms": 55.3,
+      "latency_p95_ms": 105.2,
+      "prompt_tokens_mean": 1134.625,
+      "completion_tokens_mean": 28.25
+    },
+    "paraphrase": {
+      "hit@1": 0.52,
+      "hit@3": 0.8,
+      "hit@5": 0.88,
+      "mrr": 0.685714,
+      "ndcg@1": 0.52,
+      "ndcg@3": 0.691423,
+      "ndcg@5": 0.725877,
+      "precision@1": 0.52,
+      "precision@3": 0.266667,
+      "precision@5": 0.176,
+      "recall@1": 0.52,
+      "recall@3": 0.8,
+      "recall@5": 0.88,
+      "answer_correctness": 0.350191,
+      "answer_relevancy": 0.396641,
+      "citation_precision": 0.44,
+      "citation_recall": 0.84,
+      "context_precision": 0.586549,
+      "context_recall": 0.96,
+      "faithfulness": 1.0,
+      "answer_rate": 1.0,
+      "false_abstention_rate": 0.0,
+      "latency_mean_ms": 75.22,
+      "latency_p50_ms": 73.1,
+      "latency_p95_ms": 111.9,
+      "prompt_tokens_mean": 1150.48,
+      "completion_tokens_mean": 34.04
+    },
+    "unanswerable": {
+      "abstention_rate": 1.0,
+      "latency_mean_ms": 61.616667,
+      "latency_p50_ms": 53.7,
+      "latency_p95_ms": 77.8,
+      "prompt_tokens_mean": 0.0,
+      "completion_tokens_mean": 0.0
+    }
+  },
+  "judge_fallbacks": 0,
+  "items": [
+    {
+      "id": "k01",
+      "tag": "keyword",
+      "question": "What does error AUTH-4012 mean?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5653,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.6667,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7029
+      },
+      "latency_ms": {
+        "retrieval": 40.4,
+        "generation": 2.1,
+        "first_token": 45.9,
+        "total": 46.3
+      },
+      "tokens": {
+        "prompt": 1192,
+        "completion": 38
+      },
+      "cost_usd": null,
+      "answer": "Error AUTH-4012 means that the access token has expired; request a new token with your refresh token. [S1] Removed the legacy v1 authentication endpoint, which returned error AUTH-4001 for all requests after the removal date. [S15]"
+    },
+    {
+      "id": "k02",
+      "tag": "keyword",
+      "question": "ERR-1007 quota exceeded how to fix",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5698,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.1176,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7267
+      },
+      "latency_ms": {
+        "retrieval": 162.0,
+        "generation": 5.7,
+        "first_token": 176.2,
+        "total": 176.4
+      },
+      "tokens": {
+        "prompt": 1119,
+        "completion": 11
+      },
+      "cost_usd": null,
+      "answer": "ERR-1007 quota exceeded. [S1] When the limit is exceeded. [S16]"
+    },
+    {
+      "id": "k03",
+      "tag": "keyword",
+      "question": "What causes error NET-5031?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.414,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5625,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7037
+      },
+      "latency_ms": {
+        "retrieval": 98.2,
+        "generation": 1.3,
+        "first_token": 101.7,
+        "total": 101.9
+      },
+      "tokens": {
+        "prompt": 1150,
+        "completion": 32
+      },
+      "cost_usd": null,
+      "answer": "Error NET-5031 means the destination port is blocked by a firewall rule; check the rule priorities. [S1] CPU, memory, request rate, error rate and latency are recorded every 10 seconds. [S2]"
+    },
+    {
+      "id": "k04",
+      "tag": "keyword",
+      "question": "TIMEOUT-3 request timed out gateway",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4518,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.1481,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7472
+      },
+      "latency_ms": {
+        "retrieval": 50.3,
+        "generation": 1.3,
+        "first_token": 52.8,
+        "total": 53.0
+      },
+      "tokens": {
+        "prompt": 1173,
+        "completion": 30
+      },
+      "cost_usd": null,
+      "answer": "TIMEOUT-3 request timed out. [S1] Pro customers can request a temporary increase from the support portal at least two business days before a planned launch or load test. [S2]"
+    },
+    {
+      "id": "k05",
+      "tag": "keyword",
+      "question": "How many vCPU and how much memory does k1.small have?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4526,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.6154,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7359
+      },
+      "latency_ms": {
+        "retrieval": 61.3,
+        "generation": 1.2,
+        "first_token": 65.3,
+        "total": 65.5
+      },
+      "tokens": {
+        "prompt": 1117,
+        "completion": 27
+      },
+      "cost_usd": null,
+      "answer": "The k1.small type has 2 vCPU and 4 GB of memory. [S1] Batch endpoints count as one request regardless of how many items they contain. [S2]"
+    },
+    {
+      "id": "k06",
+      "tag": "keyword",
+      "question": "Which headers show X-RateLimit-Remaining?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.7556,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.96,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.727
+      },
+      "latency_ms": {
+        "retrieval": 84.6,
+        "generation": 1.1,
+        "first_token": 88.0,
+        "total": 88.2
+      },
+      "tokens": {
+        "prompt": 1133,
+        "completion": 16
+      },
+      "cost_usd": null,
+      "answer": "Every response includes the headers X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset. [S1]"
+    },
+    {
+      "id": "k07",
+      "tag": "keyword",
+      "question": "What is returned for HTTP 429 and Retry-After?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3906,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.6429,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7267
+      },
+      "latency_ms": {
+        "retrieval": 44.1,
+        "generation": 1.1,
+        "first_token": 46.5,
+        "total": 46.7
+      },
+      "tokens": {
+        "prompt": 1105,
+        "completion": 27
+      },
+      "cost_usd": null,
+      "answer": "The API answers with HTTP status 429 and a Retry-After header. [S1] Fixed the display of the Retry-After header in the dashboard request inspector. [S13]"
+    },
+    {
+      "id": "k08",
+      "tag": "keyword",
+      "question": "Does Kestrel have SOC 2 Type II and ISO 27001?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.6455,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.7586,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7493
+      },
+      "latency_ms": {
+        "retrieval": 53.4,
+        "generation": 1.1,
+        "first_token": 55.6,
+        "total": 55.8
+      },
+      "tokens": {
+        "prompt": 1110,
+        "completion": 24
+      },
+      "cost_usd": null,
+      "answer": "Kestrel Cloud holds a SOC 2 Type II report and ISO 27001 certification. [S1] Every request to the Kestrel API must be authenticated. [S2]"
+    },
+    {
+      "id": "k09",
+      "tag": "keyword",
+      "question": "Is data encrypted with AES-256 and TLS 1.3?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.8433,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.8333,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7706
+      },
+      "latency_ms": {
+        "retrieval": 43.5,
+        "generation": 1.2,
+        "first_token": 45.9,
+        "total": 46.1
+      },
+      "tokens": {
+        "prompt": 1116,
+        "completion": 22
+      },
+      "cost_usd": null,
+      "answer": "Data at rest is encrypted with AES-256 and data in transit with TLS 1.3. [S1] Data residency and privacy. [S2]"
+    },
+    {
+      "id": "k10",
+      "tag": "keyword",
+      "question": "Which regions exist: eu-central, us-east, ap-south?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5236,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.625,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7115
+      },
+      "latency_ms": {
+        "retrieval": 38.2,
+        "generation": 1.1,
+        "first_token": 42.1,
+        "total": 42.3
+      },
+      "tokens": {
+        "prompt": 1180,
+        "completion": 33
+      },
+      "cost_usd": null,
+      "answer": "Three regions are available: eu-central in Frankfurt, us-east in Virginia and ap-south in Mumbai. [S1] Peering connects two VPCs, even across regions, with no overlap in their address ranges. [S3]"
+    },
+    {
+      "id": "k11",
+      "tag": "keyword",
+      "question": "How do I run kestrel export?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.3333,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.5,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.5,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 3,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3455,
+        "context_precision": 0.5,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5455,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7045
+      },
+      "latency_ms": {
+        "retrieval": 39.2,
+        "generation": 1.5,
+        "first_token": 41.9,
+        "total": 42.4
+      },
+      "tokens": {
+        "prompt": 1144,
+        "completion": 39
+      },
+      "cost_usd": null,
+      "answer": "Export your data at any time with the CLI command `kestrel export`, which writes a compressed archive to a bucket of your choice. [S2] Install the CLI with the package manager of your platform and run `kestrel login`. [S13]"
+    },
+    {
+      "id": "k12",
+      "tag": "keyword",
+      "question": "What happened to the legacy v1 endpoint and AUTH-4001?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5051,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.8276,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6923
+      },
+      "latency_ms": {
+        "retrieval": 50.5,
+        "generation": 1.1,
+        "first_token": 54.4,
+        "total": 54.5
+      },
+      "tokens": {
+        "prompt": 1138,
+        "completion": 19
+      },
+      "cost_usd": null,
+      "answer": "Removed the legacy v1 authentication endpoint, which returned error AUTH-4001 for all requests after the removal date. [S1]"
+    },
+    {
+      "id": "k13",
+      "tag": "keyword",
+      "question": "What prefix do keys have, kc_live_?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3705,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.3333,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7075
+      },
+      "latency_ms": {
+        "retrieval": 51.7,
+        "generation": 1.5,
+        "first_token": 54.3,
+        "total": 54.5
+      },
+      "tokens": {
+        "prompt": 1167,
+        "completion": 37
+      },
+      "cost_usd": null,
+      "answer": "Keys start with the prefix kc_live_ and can be scoped to a single project. [S1] Two methods are supported: API keys for servers and OAuth 2.0 for applications that act on behalf of users. [S2]"
+    },
+    {
+      "id": "k14",
+      "tag": "keyword",
+      "question": "NET-5044 overlapping address ranges peering",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5196,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.7027,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7359
+      },
+      "latency_ms": {
+        "retrieval": 77.3,
+        "generation": 2.7,
+        "first_token": 82.5,
+        "total": 83.0
+      },
+      "tokens": {
+        "prompt": 1098,
+        "completion": 34
+      },
+      "cost_usd": null,
+      "answer": "Error NET-5044 means that two peered VPCs have overlapping address ranges and the peering cannot be created. [S1] The service receives a public address ending in kestrel.example within about two minutes. [S2]"
+    },
+    {
+      "id": "p01",
+      "tag": "paraphrase",
+      "question": "How long do I have to ask for my money back?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "ndcg@3": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "ndcg@5": 0.0,
+        "precision@1": 0.0,
+        "precision@3": 0.0,
+        "precision@5": 0.0
+      },
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3048,
+        "context_precision": 0.0,
+        "context_recall": 0.0,
+        "answer_correctness": 0.0,
+        "faithfulness": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6062
+      },
+      "latency_ms": {
+        "retrieval": 92.6,
+        "generation": 2.0,
+        "first_token": 99.4,
+        "total": 99.6
+      },
+      "tokens": {
+        "prompt": 1163,
+        "completion": 31
+      },
+      "cost_usd": null,
+      "answer": "Delete unused resources or ask support to raise the quota. [S1] Move long work to a background job and return a job identifier instead, or stream the response in chunks. [S2]"
+    },
+    {
+      "id": "p02",
+      "tag": "paraphrase",
+      "question": "How often should I change my API keys?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.1667,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "ndcg@3": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "ndcg@5": 0.0,
+        "precision@1": 0.0,
+        "precision@3": 0.0,
+        "precision@5": 0.0
+      },
+      "first_relevant_rank": 6,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.244,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.1429,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6691
+      },
+      "latency_ms": {
+        "retrieval": 64.8,
+        "generation": 3.2,
+        "first_token": 75.8,
+        "total": 76.5
+      },
+      "tokens": {
+        "prompt": 1183,
+        "completion": 32
+      },
+      "cost_usd": null,
+      "answer": "Two methods are supported: API keys for servers and OAuth 2.0 for applications that act on behalf of users. [S1] Open Settings and choose API keys, then press Create key. [S2]"
+    },
+    {
+      "id": "p03",
+      "tag": "paraphrase",
+      "question": "What happens to my data after I cancel?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.1429,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "ndcg@3": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "ndcg@5": 0.0,
+        "precision@1": 0.0,
+        "precision@3": 0.0,
+        "precision@5": 0.0
+      },
+      "first_relevant_rank": 7,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.1667,
+        "context_precision": 0.0667,
+        "context_recall": 1.0,
+        "answer_correctness": 0.8182,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6005
+      },
+      "latency_ms": {
+        "retrieval": 59.9,
+        "generation": 2.4,
+        "first_token": 66.1,
+        "total": 66.5
+      },
+      "tokens": {
+        "prompt": 1125,
+        "completion": 19
+      },
+      "cost_usd": null,
+      "answer": "Data is kept for 30 days after cancellation and is then deleted permanently. [S15] Exporting and deleting data. [S1]"
+    },
+    {
+      "id": "p04",
+      "tag": "paraphrase",
+      "question": "How many requests per minute does the Pro plan allow?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5706,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.48,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7453
+      },
+      "latency_ms": {
+        "retrieval": 55.3,
+        "generation": 1.3,
+        "first_token": 59.8,
+        "total": 60.1
+      },
+      "tokens": {
+        "prompt": 1144,
+        "completion": 29
+      },
+      "cost_usd": null,
+      "answer": "The Pro plan allows 600 requests per minute. [S1] The Pro plan costs 49 dollars per month per organization and includes 500 GB of storage and priority support. [S14]"
+    },
+    {
+      "id": "p05",
+      "tag": "paraphrase",
+      "question": "How much cheaper are spot instances?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.25,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "ndcg@3": 0.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.4307,
+        "precision@1": 0.0,
+        "precision@3": 0.0,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 4,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4529,
+        "context_precision": 0.0769,
+        "context_recall": 1.0,
+        "answer_correctness": 0.6429,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6607
+      },
+      "latency_ms": {
+        "retrieval": 66.5,
+        "generation": 1.5,
+        "first_token": 71.3,
+        "total": 71.5
+      },
+      "tokens": {
+        "prompt": 1072,
+        "completion": 25
+      },
+      "cost_usd": null,
+      "answer": "Added spot instances with a two-minute reclaim warning. [S2] Spot instances use spare capacity and cost about 70 percent less than regular instances. [S13]"
+    },
+    {
+      "id": "p06",
+      "tag": "paraphrase",
+      "question": "How big can a bucket get?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.3333,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.5,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.5,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 3,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.2626,
+        "context_precision": 0.0714,
+        "context_recall": 1.0,
+        "answer_correctness": 0.0556,
+        "faithfulness": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6599
+      },
+      "latency_ms": {
+        "retrieval": 67.6,
+        "generation": 1.7,
+        "first_token": 75.6,
+        "total": 76.1
+      },
+      "tokens": {
+        "prompt": 1159,
+        "completion": 41
+      },
+      "cost_usd": null,
+      "answer": "Pro customers get a first response within 4 hours and Enterprise customers within 1 hour. [S1] The organization owns every project, bucket and instance you create later, and its owner can invite teammates with the Admin, Developer or Viewer role. [S2]"
+    },
+    {
+      "id": "p07",
+      "tag": "paraphrase",
+      "question": "How long are audit logs kept?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.2387,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.1143,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7055
+      },
+      "latency_ms": {
+        "retrieval": 69.5,
+        "generation": 1.3,
+        "first_token": 72.8,
+        "total": 73.1
+      },
+      "tokens": {
+        "prompt": 1121,
+        "completion": 45
+      },
+      "cost_usd": null,
+      "answer": "Audit logs record sign-ins, permission changes and API calls that modify resources. [S1] Open the deployment logs: the most common causes are a missing environment variable, a port other than the one declared in the configuration and a start command that exits immediately. [S2]"
+    },
+    {
+      "id": "p08",
+      "tag": "paraphrase",
+      "question": "How fast does a service that scaled to zero wake up?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6309,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6309,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4655,
+        "context_precision": 0.0588,
+        "context_recall": 1.0,
+        "answer_correctness": 0.0,
+        "faithfulness": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6599
+      },
+      "latency_ms": {
+        "retrieval": 95.4,
+        "generation": 2.0,
+        "first_token": 106.5,
+        "total": 106.7
+      },
+      "tokens": {
+        "prompt": 1171,
+        "completion": 28
+      },
+      "cost_usd": null,
+      "answer": "This guide takes you from a new account to your first deployed service. [S1] Attach a load balancer to expose a service on ports 80 and 443. [S4]"
+    },
+    {
+      "id": "p09",
+      "tag": "paraphrase",
+      "question": "Can I move my project to a different region later?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5401,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.4737,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6667
+      },
+      "latency_ms": {
+        "retrieval": 59.5,
+        "generation": 1.2,
+        "first_token": 63.1,
+        "total": 63.4
+      },
+      "tokens": {
+        "prompt": 1124,
+        "completion": 50
+      },
+      "cost_usd": null,
+      "answer": "The region is chosen when a project is created and cannot be changed later; to move, create a new project and copy the data. [S1] The organization owns every project, bucket and instance you create later, and its owner can invite teammates with the Admin, Developer or Viewer role. [S14]"
+    },
+    {
+      "id": "p10",
+      "tag": "paraphrase",
+      "question": "How quickly does support answer enterprise customers?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.2625,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.4571,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6779
+      },
+      "latency_ms": {
+        "retrieval": 46.5,
+        "generation": 1.3,
+        "first_token": 50.6,
+        "total": 50.9
+      },
+      "tokens": {
+        "prompt": 1184,
+        "completion": 39
+      },
+      "cost_usd": null,
+      "answer": "Pro customers get a first response within 4 hours and Enterprise customers within 1 hour. [S1] Customers on the Enterprise plan can bring their own encryption keys and revoke them at any time, which makes the data unreadable. [S2]"
+    },
+    {
+      "id": "p11",
+      "tag": "paraphrase",
+      "question": "How long does a refresh token last?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6309,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6309,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4216,
+        "context_precision": 0.0526,
+        "context_recall": 1.0,
+        "answer_correctness": 0.303,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6729
+      },
+      "latency_ms": {
+        "retrieval": 96.9,
+        "generation": 2.7,
+        "first_token": 105.0,
+        "total": 105.7
+      },
+      "tokens": {
+        "prompt": 1150,
+        "completion": 44
+      },
+      "cost_usd": null,
+      "answer": "Error AUTH-4012 means that the access token has expired; request a new token with your refresh token. [S1] Refresh tokens are valid for 30 days and are rotated every time they are used, so a refresh token can be used only once. [S19]"
+    },
+    {
+      "id": "p12",
+      "tag": "paraphrase",
+      "question": "What uptime does the control plane promise?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6309,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6309,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3388,
+        "context_precision": 0.0556,
+        "context_recall": 1.0,
+        "answer_correctness": 0.4706,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6671
+      },
+      "latency_ms": {
+        "retrieval": 115.8,
+        "generation": 2.4,
+        "first_token": 123.7,
+        "total": 124.4
+      },
+      "tokens": {
+        "prompt": 1093,
+        "completion": 39
+      },
+      "cost_usd": null,
+      "answer": "The platform control plane targets an availability of 99.95 percent per month. [S18] The Enterprise plan costs 499 dollars per month and adds single sign-on, a dedicated account manager and a 99.99 percent uptime commitment. [S2]"
+    },
+    {
+      "id": "p13",
+      "tag": "paraphrase",
+      "question": "How can I upload very big files faster?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3341,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5455,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6342
+      },
+      "latency_ms": {
+        "retrieval": 103.0,
+        "generation": 3.0,
+        "first_token": 111.3,
+        "total": 111.9
+      },
+      "tokens": {
+        "prompt": 1188,
+        "completion": 22
+      },
+      "cost_usd": null,
+      "answer": "Large files should be uploaded in parts of 64 MB with four parallel connections. [S1] Kestrel storage keeps files in buckets. [S2]"
+    },
+    {
+      "id": "p14",
+      "tag": "paraphrase",
+      "question": "How long is the retrieval delay for cold storage?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3922,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.6957,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6855
+      },
+      "latency_ms": {
+        "retrieval": 43.5,
+        "generation": 1.1,
+        "first_token": 47.2,
+        "total": 47.3
+      },
+      "tokens": {
+        "prompt": 1162,
+        "completion": 22
+      },
+      "cost_usd": null,
+      "answer": "Cold storage costs less but adds a retrieval delay of up to 12 hours. [S1] Kestrel storage keeps files in buckets. [S3]"
+    },
+    {
+      "id": "p15",
+      "tag": "paraphrase",
+      "question": "How long are logs retained on the Pro plan?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5367,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.4138,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7341
+      },
+      "latency_ms": {
+        "retrieval": 49.7,
+        "generation": 1.3,
+        "first_token": 53.9,
+        "total": 54.2
+      },
+      "tokens": {
+        "prompt": 1179,
+        "completion": 39
+      },
+      "cost_usd": null,
+      "answer": "Logs are retained for 30 days on the Free and Pro plans and for 90 days on Enterprise. [S1] The Pro plan costs 49 dollars per month per organization and includes 500 GB of storage and priority support. [S2]"
+    },
+    {
+      "id": "m01",
+      "tag": "multi",
+      "question": "Compare the Free and Pro plans: price and request limits",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 0.5,
+        "hit@3": 1.0,
+        "ndcg@3": 0.4693,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.5585,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4667,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.093,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 0.5
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7013
+      },
+      "latency_ms": {
+        "retrieval": 53.4,
+        "generation": 1.2,
+        "first_token": 57.4,
+        "total": 57.7
+      },
+      "tokens": {
+        "prompt": 1131,
+        "completion": 43
+      },
+      "cost_usd": null,
+      "answer": "Logs are retained for 30 days on the Free and Pro plans and for 90 days on Enterprise. [S12] Pro customers can request a temporary increase from the support portal at least two business days before a planned launch or load test. [S1]"
+    },
+    {
+      "id": "m02",
+      "tag": "multi",
+      "question": "How are refresh tokens handled and what error appears when a token has expired?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.7325,
+        "context_precision": 0.5625,
+        "context_recall": 1.0,
+        "answer_correctness": 0.6383,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6738
+      },
+      "latency_ms": {
+        "retrieval": 51.8,
+        "generation": 1.6,
+        "first_token": 56.5,
+        "total": 56.9
+      },
+      "tokens": {
+        "prompt": 1162,
+        "completion": 44
+      },
+      "cost_usd": null,
+      "answer": "Error AUTH-4012 means that the access token has expired; request a new token with your refresh token. [S1] Refresh tokens are valid for 30 days and are rotated every time they are used, so a refresh token can be used only once. [S16]"
+    },
+    {
+      "id": "m03",
+      "tag": "multi",
+      "question": "How do I deploy my first service and how many instances does it start?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6309,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6309,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3728,
+        "context_precision": 0.0714,
+        "context_recall": 1.0,
+        "answer_correctness": 0.2308,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6892
+      },
+      "latency_ms": {
+        "retrieval": 50.8,
+        "generation": 2.2,
+        "first_token": 56.7,
+        "total": 57.1
+      },
+      "tokens": {
+        "prompt": 1140,
+        "completion": 19
+      },
+      "cost_usd": null,
+      "answer": "Deploy your first service. [S14] This guide takes you from a new account to your first deployed service. [S2]"
+    },
+    {
+      "id": "m04",
+      "tag": "multi",
+      "question": "Which certifications and which encryption does Kestrel use?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.3333,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 0.5,
+        "hit@3": 1.0,
+        "ndcg@3": 0.3066,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.5706,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 3,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.2236,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.0714,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7033
+      },
+      "latency_ms": {
+        "retrieval": 55.2,
+        "generation": 1.0,
+        "first_token": 58.9,
+        "total": 59.0
+      },
+      "tokens": {
+        "prompt": 1067,
+        "completion": 16
+      },
+      "cost_usd": null,
+      "answer": "Security is shared between Kestrel and its customers. [S1] Kestrel storage keeps files in buckets. [S2]"
+    },
+    {
+      "id": "m05",
+      "tag": "multi",
+      "question": "How durable is stored data and can it be replicated to another region?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.125,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "ndcg@3": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "ndcg@5": 0.0,
+        "precision@1": 0.0,
+        "precision@3": 0.0,
+        "precision@5": 0.0
+      },
+      "first_relevant_rank": 8,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5196,
+        "context_precision": 0.5769,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5106,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 0.5
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.681
+      },
+      "latency_ms": {
+        "retrieval": 58.3,
+        "generation": 1.3,
+        "first_token": 62.1,
+        "total": 62.5
+      },
+      "tokens": {
+        "prompt": 1145,
+        "completion": 38
+      },
+      "cost_usd": null,
+      "answer": "You choose the region where your data lives and it does not leave that region unless you replicate it yourself. [S2] Cross-region replication copies new objects to a bucket in another region, usually within 15 minutes. [S13]"
+    },
+    {
+      "id": "m06",
+      "tag": "multi",
+      "question": "Size of the k1.large instance and when does autoscaling add instances?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.9197,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.9197,
+        "precision@1": 1.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5443,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5455,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7439
+      },
+      "latency_ms": {
+        "retrieval": 59.6,
+        "generation": 1.4,
+        "first_token": 63.5,
+        "total": 63.8
+      },
+      "tokens": {
+        "prompt": 1160,
+        "completion": 40
+      },
+      "cost_usd": null,
+      "answer": "Autoscaling adds instances when average CPU utilization stays above a target for five minutes and removes them when it stays below. [S1] The first deployment builds a container image, uploads it and starts one instance of type k1.small. [S3]"
+    },
+    {
+      "id": "m07",
+      "tag": "multi",
+      "question": "Which release introduced the Mumbai region and which added spot instances?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5394,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.375,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7305
+      },
+      "latency_ms": {
+        "retrieval": 70.7,
+        "generation": 2.4,
+        "first_token": 76.6,
+        "total": 77.0
+      },
+      "tokens": {
+        "prompt": 1116,
+        "completion": 23
+      },
+      "cost_usd": null,
+      "answer": "Introduced the ap-south region in Mumbai. [S1] Spot instances use spare capacity and cost about 70 percent less than regular instances. [S12]"
+    },
+    {
+      "id": "n01",
+      "tag": "keyword",
+      "question": "What does AUTH-4031 mean?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.55,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.6061,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6936
+      },
+      "latency_ms": {
+        "retrieval": 49.5,
+        "generation": 1.2,
+        "first_token": 51.9,
+        "total": 52.1
+      },
+      "tokens": {
+        "prompt": 1150,
+        "completion": 36
+      },
+      "cost_usd": null,
+      "answer": "Error AUTH-4031 means the key is valid but lacks the scope required for the operation. [S1] Removed the legacy v1 authentication endpoint, which returned error AUTH-4001 for all requests after the removal date. [S14]"
+    },
+    {
+      "id": "n02",
+      "tag": "keyword",
+      "question": "ERR-2210 deployment failed, what should I check?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3956,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.0,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7101
+      },
+      "latency_ms": {
+        "retrieval": 43.3,
+        "generation": 1.1,
+        "first_token": 46.9,
+        "total": 47.1
+      },
+      "tokens": {
+        "prompt": 1183,
+        "completion": 19
+      },
+      "cost_usd": null,
+      "answer": "ERR-2210 deployment failed. [S1] Fixed a bug where refresh tokens were not rotated after a failed refresh. [S2]"
+    },
+    {
+      "id": "n03",
+      "tag": "keyword",
+      "question": "Which roles exist: Owner, Admin, Developer, Viewer?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4921,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.3704,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6983
+      },
+      "latency_ms": {
+        "retrieval": 44.8,
+        "generation": 2.2,
+        "first_token": 53.4,
+        "total": 53.7
+      },
+      "tokens": {
+        "prompt": 1183,
+        "completion": 33
+      },
+      "cost_usd": null,
+      "answer": "Roles are Owner, Admin, Developer and Viewer. [S1] The organization owns every project, bucket and instance you create later, and its owner can invite teammates with the Admin, Developer or Viewer role. [S14]"
+    },
+    {
+      "id": "n04",
+      "tag": "keyword",
+      "question": "What is the X-Request-Id header for?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.6083,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.1538,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7228
+      },
+      "latency_ms": {
+        "retrieval": 41.8,
+        "generation": 1.1,
+        "first_token": 43.9,
+        "total": 44.1
+      },
+      "tokens": {
+        "prompt": 1110,
+        "completion": 26
+      },
+      "cost_usd": null,
+      "answer": "Include the request identifier from the X-Request-Id response header. [S1] Fixed the display of the Retry-After header in the dashboard request inspector. [S3]"
+    },
+    {
+      "id": "n05",
+      "tag": "paraphrase",
+      "question": "How much does the Enterprise plan cost each month?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6309,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6309,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5172,
+        "context_precision": 0.0769,
+        "context_recall": 1.0,
+        "answer_correctness": 0.3636,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7075
+      },
+      "latency_ms": {
+        "retrieval": 50.7,
+        "generation": 1.3,
+        "first_token": 54.9,
+        "total": 55.2
+      },
+      "tokens": {
+        "prompt": 1110,
+        "completion": 43
+      },
+      "cost_usd": null,
+      "answer": "The Enterprise plan costs 499 dollars per month and adds single sign-on, a dedicated account manager and a 99.99 percent uptime commitment. [S13] The Enterprise plan allows 6000 requests per minute, and higher limits can be agreed in the contract. [S1]"
+    },
+    {
+      "id": "n06",
+      "tag": "paraphrase",
+      "question": "Within how many days must an invoice be paid?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.25,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "ndcg@3": 0.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.4307,
+        "precision@1": 0.0,
+        "precision@3": 0.0,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 4,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.2928,
+        "context_precision": 0.0714,
+        "context_recall": 1.0,
+        "answer_correctness": 0.125,
+        "faithfulness": 1.0,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6738
+      },
+      "latency_ms": {
+        "retrieval": 55.1,
+        "generation": 1.6,
+        "first_token": 62.0,
+        "total": 62.3
+      },
+      "tokens": {
+        "prompt": 1195,
+        "completion": 37
+      },
+      "cost_usd": null,
+      "answer": "The public status page shows incidents in real time and lists the root cause analysis within five business days. [S2] Deleting a project removes its data from live systems immediately and from backups within 35 days. [S6]"
+    },
+    {
+      "id": "n07",
+      "tag": "paraphrase",
+      "question": "How long does it take to add instances when load grows?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4057,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.0,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6808
+      },
+      "latency_ms": {
+        "retrieval": 57.3,
+        "generation": 2.1,
+        "first_token": 63.3,
+        "total": 64.0
+      },
+      "tokens": {
+        "prompt": 1137,
+        "completion": 41
+      },
+      "cost_usd": null,
+      "answer": "Autoscaling adds instances when average CPU utilization stays above a target for five minutes and removes them when it stays below. [S1] Instances in the same VPC talk to each other over private addresses and never cross the public internet. [S3]"
+    },
+    {
+      "id": "n08",
+      "tag": "paraphrase",
+      "question": "How long is monitoring data kept at full detail?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6309,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6309,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.6214,
+        "context_precision": 0.0833,
+        "context_recall": 1.0,
+        "answer_correctness": 0.4444,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6567
+      },
+      "latency_ms": {
+        "retrieval": 44.1,
+        "generation": 1.2,
+        "first_token": 47.8,
+        "total": 48.1
+      },
+      "tokens": {
+        "prompt": 1091,
+        "completion": 33
+      },
+      "cost_usd": null,
+      "answer": "Data is kept for 30 days after cancellation and is then deleted permanently. [S1] Metrics are kept at full resolution for 15 days and downsampled to one-minute resolution for 13 months. [S12]"
+    },
+    {
+      "id": "n09",
+      "tag": "paraphrase",
+      "question": "How long does support access last once I allow it?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6309,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6309,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3369,
+        "context_precision": 0.05,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5714,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6772
+      },
+      "latency_ms": {
+        "retrieval": 68.1,
+        "generation": 3.0,
+        "first_token": 76.0,
+        "total": 76.4
+      },
+      "tokens": {
+        "prompt": 1283,
+        "completion": 29
+      },
+      "cost_usd": null,
+      "answer": "Support staff can access your project only after you grant temporary access, which expires automatically after 24 hours. [S20] With it, support can find your request in seconds. [S2]"
+    },
+    {
+      "id": "n10",
+      "tag": "paraphrase",
+      "question": "How much notice do customers get before sub-processors change?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3083,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.4,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6826
+      },
+      "latency_ms": {
+        "retrieval": 76.4,
+        "generation": 1.8,
+        "first_token": 83.9,
+        "total": 84.3
+      },
+      "tokens": {
+        "prompt": 1187,
+        "completion": 45
+      },
+      "cost_usd": null,
+      "answer": "A list of sub-processors is published on the trust center and customers are notified 30 days before it changes. [S1] Pro customers can request a temporary increase from the support portal at least two business days before a planned launch or load test. [S2]"
+    },
+    {
+      "id": "n11",
+      "tag": "paraphrase",
+      "question": "What is the biggest object I can upload in a single request?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.459,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5128,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6876
+      },
+      "latency_ms": {
+        "retrieval": 84.5,
+        "generation": 1.6,
+        "first_token": 91.6,
+        "total": 92.0
+      },
+      "tokens": {
+        "prompt": 1144,
+        "completion": 48
+      },
+      "cost_usd": null,
+      "answer": "A single object can be up to 5 GB when uploaded in one request and up to 1 TB when uploaded in parts. [S1] Pro customers can request a temporary increase from the support portal at least two business days before a planned launch or load test. [S2]"
+    },
+    {
+      "id": "n12",
+      "tag": "paraphrase",
+      "question": "How long does the old API key keep working after rotation?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4599,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.4167,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7069
+      },
+      "latency_ms": {
+        "retrieval": 69.7,
+        "generation": 2.9,
+        "first_token": 76.1,
+        "total": 76.7
+      },
+      "tokens": {
+        "prompt": 1153,
+        "completion": 28
+      },
+      "cost_usd": null,
+      "answer": "Rotation creates a new key and keeps the old one valid for 24 hours so that deployments can switch over without downtime. [S1] Create an API key. [S3]"
+    },
+    {
+      "id": "n13",
+      "tag": "paraphrase",
+      "question": "On which day of the month are invoices issued?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.6975,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.3077,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7434
+      },
+      "latency_ms": {
+        "retrieval": 47.5,
+        "generation": 1.3,
+        "first_token": 50.6,
+        "total": 50.8
+      },
+      "tokens": {
+        "prompt": 1178,
+        "completion": 36
+      },
+      "cost_usd": null,
+      "answer": "Invoices are issued on the first day of each month and are payable within 14 days by card or bank transfer. [S1] The platform control plane targets an availability of 99.95 percent per month. [S10]"
+    },
+    {
+      "id": "n14",
+      "tag": "paraphrase",
+      "question": "In what order are firewall rules checked?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.2857,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.0,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6097
+      },
+      "latency_ms": {
+        "retrieval": 77.6,
+        "generation": 1.0,
+        "first_token": 82.7,
+        "total": 82.8
+      },
+      "tokens": {
+        "prompt": 1066,
+        "completion": 6
+      },
+      "cost_usd": null,
+      "answer": "Public access and firewall rules. [S1]"
+    },
+    {
+      "id": "m08",
+      "tag": "multi",
+      "question": "Which plan includes single sign-on and how many requests per minute does it allow?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5516,
+        "context_precision": 0.5667,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7279
+      },
+      "latency_ms": {
+        "retrieval": 54.0,
+        "generation": 1.3,
+        "first_token": 57.9,
+        "total": 58.1
+      },
+      "tokens": {
+        "prompt": 1164,
+        "completion": 34
+      },
+      "cost_usd": null,
+      "answer": "The Free plan allows 60 requests per minute. [S1] The Enterprise plan costs 499 dollars per month and adds single sign-on, a dedicated account manager and a 99.99 percent uptime commitment. [S15]"
+    },
+    {
+      "id": "m09",
+      "tag": "multi",
+      "question": "How long are logs kept on Enterprise, and how long are audit logs kept?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 1.0,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 1.0,
+        "precision@1": 1.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4703,
+        "context_precision": 0.5769,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5161,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7228
+      },
+      "latency_ms": {
+        "retrieval": 47.2,
+        "generation": 1.2,
+        "first_token": 51.2,
+        "total": 51.4
+      },
+      "tokens": {
+        "prompt": 1181,
+        "completion": 33
+      },
+      "cost_usd": null,
+      "answer": "Logs are retained for 30 days on the Free and Pro plans and for 90 days on Enterprise. [S1] Audit logs record sign-ins, permission changes and API calls that modify resources. [S13]"
+    },
+    {
+      "id": "m10",
+      "tag": "multi",
+      "question": "My deployment failed: what do I check, and what should I give support?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 0.5,
+        "hit@3": 1.0,
+        "ndcg@3": 0.3869,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6241,
+        "precision@1": 0.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.1414,
+        "context_precision": 0.2255,
+        "context_recall": 1.0,
+        "answer_correctness": 0.1111,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 0.5
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6875
+      },
+      "latency_ms": {
+        "retrieval": 43.5,
+        "generation": 1.1,
+        "first_token": 47.1,
+        "total": 47.3
+      },
+      "tokens": {
+        "prompt": 1133,
+        "completion": 24
+      },
+      "cost_usd": null,
+      "answer": "ERR-2210 deployment failed. [S17] Support staff can access your project only after you grant temporary access, which expires automatically after 24 hours. [S2]"
+    },
+    {
+      "id": "m11",
+      "tag": "multi",
+      "question": "Which release added private endpoints, and what do they let me do?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6934,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6934,
+        "precision@1": 0.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4187,
+        "context_precision": 0.3167,
+        "context_recall": 1.0,
+        "answer_correctness": 0.8,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7125
+      },
+      "latency_ms": {
+        "retrieval": 55.2,
+        "generation": 1.4,
+        "first_token": 59.4,
+        "total": 59.6
+      },
+      "tokens": {
+        "prompt": 1114,
+        "completion": 25
+      },
+      "cost_usd": null,
+      "answer": "Added private endpoints for object storage. [S2] Private endpoints let you reach Kestrel storage and databases from inside a VPC without a public route. [S15]"
+    },
+    {
+      "id": "m12",
+      "tag": "multi",
+      "question": "Which plan carries a 99.99 percent uptime commitment, and what does the control plane itself target?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.9197,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.9197,
+        "precision@1": 1.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.6985,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.6154,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6985
+      },
+      "latency_ms": {
+        "retrieval": 55.2,
+        "generation": 1.2,
+        "first_token": 59.1,
+        "total": 59.3
+      },
+      "tokens": {
+        "prompt": 1170,
+        "completion": 39
+      },
+      "cost_usd": null,
+      "answer": "The Enterprise plan costs 499 dollars per month and adds single sign-on, a dedicated account manager and a 99.99 percent uptime commitment. [S1] The platform control plane targets an availability of 99.95 percent per month. [S2]"
+    },
+    {
+      "id": "m13",
+      "tag": "multi",
+      "question": "Can spot instances run databases, and how much cheaper are they?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6131,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6131,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.5774,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5333,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7027
+      },
+      "latency_ms": {
+        "retrieval": 46.0,
+        "generation": 1.2,
+        "first_token": 49.9,
+        "total": 50.1
+      },
+      "tokens": {
+        "prompt": 1135,
+        "completion": 25
+      },
+      "cost_usd": null,
+      "answer": "Spot instances use spare capacity and cost about 70 percent less than regular instances. [S1] Added spot instances with a two-minute reclaim warning. [S9]"
+    },
+    {
+      "id": "m14",
+      "tag": "multi",
+      "question": "What is Kestrel's role under GDPR, and where does my data live?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 0.5,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "ndcg@1": 0.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6934,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6934,
+        "precision@1": 0.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 2,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.3895,
+        "context_precision": 0.1111,
+        "context_recall": 1.0,
+        "answer_correctness": 0.5455,
+        "faithfulness": 1.0,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7037
+      },
+      "latency_ms": {
+        "retrieval": 68.5,
+        "generation": 2.1,
+        "first_token": 73.6,
+        "total": 73.9
+      },
+      "tokens": {
+        "prompt": 1049,
+        "completion": 19
+      },
+      "cost_usd": null,
+      "answer": "Kestrel acts as a processor of your personal data. [S9] Security is shared between Kestrel and its customers. [S1]"
+    },
+    {
+      "id": "m15",
+      "tag": "multi",
+      "question": "What happens when I exceed the rate limit, and how should my client back off?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.6131,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.6131,
+        "precision@1": 1.0,
+        "precision@3": 0.3333,
+        "precision@5": 0.2
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.2515,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.0,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6257
+      },
+      "latency_ms": {
+        "retrieval": 80.8,
+        "generation": 4.2,
+        "first_token": 89.7,
+        "total": 90.1
+      },
+      "tokens": {
+        "prompt": 1080,
+        "completion": 12
+      },
+      "cost_usd": null,
+      "answer": "Rate limits protect the platform and keep latency predictable for everyone. [S1]"
+    },
+    {
+      "id": "m16",
+      "tag": "multi",
+      "question": "How long are Pro plan logs kept, and what was the retention before version 2.4.0?",
+      "answerable": true,
+      "reviewed": true,
+      "retrieval": {
+        "mrr": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "ndcg@1": 1.0,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "ndcg@3": 0.9197,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "ndcg@5": 0.9197,
+        "precision@1": 1.0,
+        "precision@3": 0.6667,
+        "precision@5": 0.4
+      },
+      "first_relevant_rank": 1,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {
+        "answer_relevancy": 0.4984,
+        "context_precision": 1.0,
+        "context_recall": 1.0,
+        "answer_correctness": 0.3333,
+        "faithfulness": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0
+      },
+      "judge_methods": {
+        "faithfulness": "lexical",
+        "answer_relevancy": "lexical"
+      },
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7315
+      },
+      "latency_ms": {
+        "retrieval": 83.2,
+        "generation": 2.7,
+        "first_token": 89.1,
+        "total": 89.7
+      },
+      "tokens": {
+        "prompt": 1170,
+        "completion": 35
+      },
+      "cost_usd": null,
+      "answer": "The default log retention for the Pro plan increased from 14 days to 30 days. [S1] Logs are retained for 30 days on the Free and Pro plans and for 90 days on Enterprise. [S2]"
+    },
+    {
+      "id": "u01",
+      "tag": "unanswerable",
+      "question": "What is the capital of France?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": false,
+      "abstained": true,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "none",
+        "score": 0.0672
+      },
+      "latency_ms": {
+        "retrieval": 72.3,
+        "generation": 0.0,
+        "total": 77.8
+      },
+      "tokens": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "cost_usd": null,
+      "answer": "I couldn't find this in your documents."
+    },
+    {
+      "id": "u02",
+      "tag": "unanswerable",
+      "question": "How do I bake sourdough bread at home?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": false,
+      "abstained": true,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "none",
+        "score": 0.096
+      },
+      "latency_ms": {
+        "retrieval": 54.7,
+        "generation": 0.0,
+        "total": 57.7
+      },
+      "tokens": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "cost_usd": null,
+      "answer": "I couldn't find this in your documents."
+    },
+    {
+      "id": "u03",
+      "tag": "near-miss",
+      "question": "Does Kestrel support Kubernetes clusters?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6198
+      },
+      "latency_ms": {
+        "retrieval": 61.8,
+        "generation": 2.8,
+        "first_token": 67.8,
+        "total": 68.2
+      },
+      "tokens": {
+        "prompt": 1111,
+        "completion": 16
+      },
+      "cost_usd": null,
+      "answer": "Security is shared between Kestrel and its customers. [S1] Kestrel storage keeps files in buckets. [S2]"
+    },
+    {
+      "id": "u04",
+      "tag": "unanswerable",
+      "question": "Who won the 2018 football World Cup?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": false,
+      "abstained": true,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "none",
+        "score": 0.026
+      },
+      "latency_ms": {
+        "retrieval": 51.3,
+        "generation": 0.0,
+        "total": 53.7
+      },
+      "tokens": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "cost_usd": null,
+      "answer": "I couldn't find this in your documents."
+    },
+    {
+      "id": "u05",
+      "tag": "near-miss",
+      "question": "What does the Enterprise plan cost in euros?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6742
+      },
+      "latency_ms": {
+        "retrieval": 51.3,
+        "generation": 1.2,
+        "first_token": 55.1,
+        "total": 55.4
+      },
+      "tokens": {
+        "prompt": 1120,
+        "completion": 48
+      },
+      "cost_usd": null,
+      "answer": "Customers on the Enterprise plan can bring their own encryption keys and revoke them at any time, which makes the data unreadable. [S1] The Enterprise plan costs 499 dollars per month and adds single sign-on, a dedicated account manager and a 99.99 percent uptime commitment. [S3]"
+    },
+    {
+      "id": "u06",
+      "tag": "unanswerable",
+      "question": "Explain the theory of general relativity",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": false,
+      "abstained": true,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "none",
+        "score": 0.0481
+      },
+      "latency_ms": {
+        "retrieval": 48.1,
+        "generation": 0.0,
+        "total": 51.8
+      },
+      "tokens": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "cost_usd": null,
+      "answer": "I couldn't find this in your documents."
+    },
+    {
+      "id": "u07",
+      "tag": "near-miss",
+      "question": "Is there a Singapore region?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6299
+      },
+      "latency_ms": {
+        "retrieval": 46.1,
+        "generation": 2.0,
+        "first_token": 50.9,
+        "total": 51.3
+      },
+      "tokens": {
+        "prompt": 1105,
+        "completion": 37
+      },
+      "cost_usd": null,
+      "answer": "A bucket belongs to one region and one project, and every object in it is addressed by a key. [S1] Cross-region replication copies new objects to a bucket in another region, usually within 15 minutes. [S14]"
+    },
+    {
+      "id": "u08",
+      "tag": "unanswerable",
+      "question": "What is the airspeed velocity of an unladen swallow?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": false,
+      "abstained": true,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "none",
+        "score": 0.0609
+      },
+      "latency_ms": {
+        "retrieval": 73.4,
+        "generation": 0.0,
+        "total": 77.6
+      },
+      "tokens": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "cost_usd": null,
+      "answer": "I couldn't find this in your documents."
+    },
+    {
+      "id": "u09",
+      "tag": "near-miss",
+      "question": "What is the maximum number of instances an organization can run?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "high",
+        "score": 0.7148
+      },
+      "latency_ms": {
+        "retrieval": 101.5,
+        "generation": 1.2,
+        "first_token": 105.0,
+        "total": 105.2
+      },
+      "tokens": {
+        "prompt": 1147,
+        "completion": 26
+      },
+      "cost_usd": null,
+      "answer": "The organization reached a resource quota, such as the maximum number of instances or buckets. [S1] You choose the minimum and maximum number of instances. [S13]"
+    },
+    {
+      "id": "u10",
+      "tag": "near-miss",
+      "question": "How do I configure GPU instances?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6016
+      },
+      "latency_ms": {
+        "retrieval": 45.6,
+        "generation": 1.5,
+        "first_token": 50.0,
+        "total": 50.1
+      },
+      "tokens": {
+        "prompt": 1215,
+        "completion": 15
+      },
+      "cost_usd": null,
+      "answer": "Instances run your containers. [S2] Added spot instances with a two-minute reclaim warning. [S13]"
+    },
+    {
+      "id": "u11",
+      "tag": "unanswerable",
+      "question": "How tall is Mount Everest?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": false,
+      "abstained": true,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "none",
+        "score": 0.117
+      },
+      "latency_ms": {
+        "retrieval": 47.8,
+        "generation": 0.0,
+        "total": 51.1
+      },
+      "tokens": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "cost_usd": null,
+      "answer": "I couldn't find this in your documents."
+    },
+    {
+      "id": "u12",
+      "tag": "near-miss",
+      "question": "What is the phone number of Kestrel support?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6736
+      },
+      "latency_ms": {
+        "retrieval": 48.9,
+        "generation": 1.1,
+        "first_token": 53.0,
+        "total": 53.2
+      },
+      "tokens": {
+        "prompt": 1163,
+        "completion": 16
+      },
+      "cost_usd": null,
+      "answer": "Security is shared between Kestrel and its customers. [S1] Kestrel Cloud bills monthly in arrears. [S2]"
+    },
+    {
+      "id": "u13",
+      "tag": "near-miss",
+      "question": "What credit do I get if uptime drops below the commitment?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6241
+      },
+      "latency_ms": {
+        "retrieval": 47.0,
+        "generation": 3.0,
+        "first_token": 54.7,
+        "total": 55.3
+      },
+      "tokens": {
+        "prompt": 1108,
+        "completion": 47
+      },
+      "cost_usd": null,
+      "answer": "The Enterprise plan costs 499 dollars per month and adds single sign-on, a dedicated account manager and a 99.99 percent uptime commitment. [S16] Autoscaling adds instances when average CPU utilization stays above a target for five minutes and removes them when it stays below. [S3]"
+    },
+    {
+      "id": "u14",
+      "tag": "near-miss",
+      "question": "Who is the CEO of Kestrel Cloud?",
+      "answerable": false,
+      "reviewed": true,
+      "retrieval": {},
+      "first_relevant_rank": null,
+      "answered": true,
+      "abstained": false,
+      "refused": false,
+      "error": null,
+      "generation": {},
+      "judge_methods": {},
+      "unsupported_claims": [],
+      "confidence": {
+        "level": "medium",
+        "score": 0.6339
+      },
+      "latency_ms": {
+        "retrieval": 56.9,
+        "generation": 1.1,
+        "first_token": 60.6,
+        "total": 60.8
+      },
+      "tokens": {
+        "prompt": 1108,
+        "completion": 21
+      },
+      "cost_usd": null,
+      "answer": "Kestrel Cloud bills monthly in arrears. [S1] Kestrel Cloud holds a SOC 2 Type II report and ISO 27001 certification. [S4]"
+    }
+  ]
+}

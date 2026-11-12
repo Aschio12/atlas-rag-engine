@@ -1,0 +1,28 @@
+{
+  "suite": "kestrel-docs",
+  "config": "hybrid-rerank",
+  "questions": 24,
+  "providers": {
+    "llm": "fake:fake-llm",
+    "embedding": "fake:fake-embed",
+    "reranker": "fake:fake-rerank"
+  },
+  "metrics": {
+    "recall@5": 0.9474,
+    "mrr": 0.8246,
+    "faithfulness": 1.0,
+    "citation_recall": 0.9211,
+    "context_recall": 0.9474,
+    "abstention_rate": 0.2,
+    "false_abstention_rate": 0.0
+  },
+  "tolerance": {
+    "recall@5": 0.06,
+    "mrr": 0.06,
+    "faithfulness": 0.06,
+    "citation_recall": 0.06,
+    "context_recall": 0.06,
+    "abstention_rate": 0.15,
+    "false_abstention_rate": 0.1
+  }
+}

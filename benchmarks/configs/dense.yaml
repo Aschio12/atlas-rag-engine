@@ -1,0 +1,6 @@
+# Vector search only, no reranking: the usual first RAG.
+name: dense
+chunking_strategy: recursive
+chunking: {target_tokens: 128, overlap_tokens: 16, max_tokens: 256}
+retrieval: {mode: dense, top_k: 8}
+answer: {strategy: simple, judge: lexical}

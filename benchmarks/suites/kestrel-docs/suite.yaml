@@ -1,0 +1,6 @@
+name: kestrel-docs
+description: >
+  Questions about the fictional Kestrel Cloud documentation (12 short pages): keyword lookups,
+  paraphrases, questions that need two facts, and questions the pages cannot answer.
+corpus: ../../phase3/corpus
+golden: golden.jsonl

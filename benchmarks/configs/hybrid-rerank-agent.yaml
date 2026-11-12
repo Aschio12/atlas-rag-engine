@@ -1,0 +1,9 @@
+# The default retrieval, answered by the agent (plan, retrieve, grade, verify) instead of one shot.
+name: hybrid-rerank-agent
+chunking_strategy: recursive
+chunking: {target_tokens: 128, overlap_tokens: 16, max_tokens: 256}
+retrieval:
+  mode: hybrid
+  top_k: 8
+  rerank: {enabled: true}
+answer: {strategy: agent, judge: lexical}
