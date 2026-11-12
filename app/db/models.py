@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     text,
     true,
 )
@@ -525,3 +526,52 @@ class EvalRun(IdMixin, TimestampMixin, Base):
     config: Mapped[dict] = mapped_column(JSON, default=dict)
     metrics: Mapped[dict] = mapped_column(JSON, default=dict)
     status: Mapped[EvalStatus] = mapped_column(_enum(EvalStatus), default=EvalStatus.RUNNING)
+    # Phase 6: which golden set, who started it, how far it is, the full per-question report.
+    golden_set_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("golden_sets.id", ondelete="SET NULL"), index=True
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    progress: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    report: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class GoldenSet(IdMixin, TimestampMixin, Base):
+    """A named list of questions with known answers, kept per workspace (Phase 6.1)."""
+
+    __tablename__ = "golden_sets"
+    __table_args__ = (UniqueConstraint("workspace_id", "name"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+
+
+class GoldenItem(IdMixin, TimestampMixin, Base):
+    """One question: the evidence that answers it (or none, if it is unanswerable), a reference
+    answer, where it came from and whether a person has checked it."""
+
+    __tablename__ = "golden_items"
+    __table_args__ = (UniqueConstraint("set_id", "ref"),)
+
+    set_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("golden_sets.id", ondelete="CASCADE"), index=True
+    )
+    ref: Mapped[str] = mapped_column(String(64))  # the question's id inside its set ("k01")
+    question: Mapped[str] = mapped_column(Text)
+    evidence: Mapped[list] = mapped_column(JSON, default=list)  # [{document, contains}]
+    answerable: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    reference: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    tag: Mapped[str] = mapped_column(String(40), default="", server_default=text("''"))
+    source: Mapped[str] = mapped_column(String(16), default="hand", server_default=text("'hand'"))
+    reviewed: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    smoke: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # The thumbs-down answer this question was promoted from (Phase 6.9).
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL"), index=True
+    )
