@@ -21,7 +21,7 @@ Eval   -> Golden sets, RAGAS-style metrics, regression gate in CI
 5. Agentic RAG and graph retrieval (done)
 6. Evaluation and observability (done)
 
-Companion UI: [atlas-rag-studio](https://github.com/Aschio12/atlas-rag-studio).
+Companion UI: [atlas-rag-studio](https://github.com/Aschio12/atlas-rag-studio). Browsers may call the API from the origins in `CORS_ORIGINS` (in development `http://localhost:3000` is allowed by default).
 
 ## Data model
 

@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.agents.manager import RunManager
 from app.agents.runs import interrupt_running
@@ -70,6 +71,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.eval_manager = eval_manager
 
     app.add_middleware(RequestContextMiddleware)
+    if settings.allowed_origins:  # added last, so it is the outermost: preflights never reach auth
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.allowed_origins,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["authorization", "content-type", "x-request-id"],
+            expose_headers=["x-request-id", "content-disposition"],
+            max_age=600,
+        )  # bearer tokens, not cookies: credentials stay off
     install_error_handlers(app)
 
     app.include_router(health.router)

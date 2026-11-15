@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     # default) means there is no web_search tool: agents only see the user's documents.
     web_search_url: str = ""
 
+    # --- browser access (Studio) ---------------------------------------------
+    # Origins a browser app may call the API from, comma separated. Empty means none, except that
+    # development (APP_ENV=dev) also allows the Studio's default http://localhost:3000.
+    cors_origins: str = ""
+
     # --- evaluation, tracing and cost (Phase 6) -------------------------------
     # Prices per million tokens, as JSON, keyed by model (or "provider:model", or "provider:*"):
     #   MODEL_PRICES='{"my-model": {"input_per_1m": 1.0, "output_per_1m": 4.0}}'
@@ -130,6 +135,13 @@ class Settings(BaseSettings):
             "fake": "fake-embed",
         }
         return self.embed_model or defaults[self.embed_provider]
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        origins = [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        if not origins and self.app_env == "dev":
+            origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+        return origins
 
     @property
     def resolved_rerank_model(self) -> str:
