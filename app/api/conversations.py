@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.profiles import get_agent, options_for
 from app.agents.service import AgenticAnswerService
 from app.api.answer import SSE_HEADERS, AnswerOut, policy_of, to_exception
 from app.api.memory import load_facts
@@ -80,6 +81,9 @@ class ConversationDetail(ConversationOut):
 
 class SendMessage(AnswerOptions):
     content: Content
+    agent_id: uuid.UUID | None = Field(
+        None, description="Answer as this saved agent: its settings replace the ones sent"
+    )
     stream: bool = Field(False, description="Reply as server-sent events instead of one JSON body")
 
 
@@ -156,6 +160,21 @@ def _conversation_out(c: Conversation, count: int) -> ConversationOut:
         message_count=count,
         created_at=c.created_at,
         updated_at=c.updated_at,
+    )
+
+
+async def turn_options(
+    session: AsyncSession, request: Request, workspace_id: uuid.UUID, body: SendMessage
+) -> AnswerOptions:
+    options = AnswerOptions(**body.model_dump(include=set(AnswerOptions.model_fields)))
+    if body.agent_id is None:
+        return options
+    agent = await get_agent(session, workspace_id, body.agent_id)
+    return await options_for(
+        session,
+        agent,
+        has_reranker=request.app.state.providers.reranker is not None,
+        base=options,
     )
 
 
@@ -274,7 +293,7 @@ async def run_turn(
         settings,
         request.app.state.sessionmaker,
     )
-    options = AnswerOptions(**body.model_dump(include=set(AnswerOptions.model_fields)))
+    options = await turn_options(session, request, access.workspace.id, body)
     prepared = await service.prepare(
         session, access.workspace.id, options, policy, has_history=bool(history)
     )
@@ -397,7 +416,7 @@ async def send_message(
     ).prepare(
         session,
         access.workspace.id,
-        AnswerOptions(**body.model_dump(include=set(AnswerOptions.model_fields))),
+        await turn_options(session, request, access.workspace.id, body),
         policy_of(access.workspace),
         has_history=history,
     )
