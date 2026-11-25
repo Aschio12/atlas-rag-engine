@@ -73,6 +73,10 @@ class PayloadTooLarge(AppError):
     status, code, title = 413, "payload_too_large", "Payload too large"
 
 
+class TooManyRequests(AppError):
+    status, code, title = 429, "too_many_requests", "Too many requests"
+
+
 class UpstreamError(AppError):
     """A remote system we were asked to contact (e.g. a URL being ingested) failed."""
 

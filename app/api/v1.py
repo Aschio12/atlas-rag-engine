@@ -7,6 +7,7 @@ from app.api import (
     agents,
     answer,
     auth,
+    automations,
     chunks,
     collections,
     conversations,
@@ -44,5 +45,7 @@ router.include_router(conversations.router)
 router.include_router(prompts.router)
 router.include_router(agents.router)
 router.include_router(agent_library.router)
+router.include_router(automations.router)
+router.include_router(automations.hooks)
 router.include_router(eval.router)
 router.include_router(graph.router)

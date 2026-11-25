@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.agents.manager import RunManager
 from app.agents.runs import interrupt_running
 from app.api import health, v1
+from app.automations.outbound import post_webhook, send_email
+from app.automations.runner import AutomationRunner
 from app.core import tracing
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
@@ -46,7 +48,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )  # a no-op without an endpoint
         if settings.worker_enabled:
             worker.start()
+        if settings.automation_enabled:
+            await app.state.automations.recover()
+            app.state.automations.start()
         yield
+        await app.state.automations.stop()
         await app.state.sync_runner.shutdown()
         await run_manager.shutdown()
         await eval_manager.shutdown()
@@ -66,6 +72,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.url_resolver = system_resolver  # replaced in tests (no real DNS)
     app.state.sessionmaker = sessionmaker
     app.state.sync_runner = SyncRunner(app)
+    app.state.automations = AutomationRunner(app)
+    app.state.post_webhook = post_webhook  # replaced in tests (nothing leaves the machine)
+    app.state.send_email = send_email
+    worker.on_ready = app.state.automations.on_document_ready
     app.state.graph_runner = graph_runner
     app.state.run_manager = run_manager
     app.state.eval_manager = eval_manager
