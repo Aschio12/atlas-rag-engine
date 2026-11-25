@@ -73,6 +73,10 @@ class Workspace(IdMixin, TimestampMixin, Base):
     agent_teams: Mapped[list["AgentTeam"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )
+    agents: Mapped[list["Agent"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+    automations: Mapped[list["Automation"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class WorkspaceMember(IdMixin, TimestampMixin, Base):
@@ -575,3 +579,75 @@ class GoldenItem(IdMixin, TimestampMixin, Base):
     message_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("messages.id", ondelete="SET NULL"), index=True
     )
+
+
+class Agent(IdMixin, TimestampMixin, Base):
+    """A saved assistant (Phase 9.1): a name, who it should be, and how it answers."""
+
+    __tablename__ = "agents"
+    __table_args__ = (UniqueConstraint("workspace_id", "name"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    persona: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    # A validated AgentConfig as JSON: collections, tools, model, strategy, retrieval settings.
+    config: Mapped[dict] = mapped_column(JSON, default=dict)
+    template: Mapped[str | None] = mapped_column(String(40))  # the template it was cloned from
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class Automation(IdMixin, TimestampMixin, Base):
+    """When something happens (a schedule, a new document, a webhook call), do something (run an
+    agent, post its answer, refresh a connector) (Phase 9.4)."""
+
+    __tablename__ = "automations"
+    __table_args__ = (UniqueConstraint("workspace_id", "name"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    trigger_type: Mapped[str] = mapped_column(String(16), index=True)
+    trigger: Mapped[dict] = mapped_column(JSON, default=dict)
+    action_type: Mapped[str] = mapped_column(String(24))
+    action: Mapped[dict] = mapped_column(JSON, default=dict)  # may hold a secret webhook URL
+    token_hash: Mapped[str | None] = mapped_column(String(64))  # webhook trigger: SHA-256 only
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_status: Mapped[str | None] = mapped_column(String(16))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    runs: Mapped[list["AutomationRun"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class AutomationRun(IdMixin, Base):
+    """One firing of an automation. This table is also the queue: a run waits as `queued`."""
+
+    __tablename__ = "automation_runs"
+
+    automation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("automations.id", ondelete="CASCADE"), index=True
+    )
+    trigger: Mapped[str] = mapped_column(String(16))  # schedule | new_document | webhook | manual
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)  # e.g. which documents arrived
+    result: Mapped[dict | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
+    )
+    run_after: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
