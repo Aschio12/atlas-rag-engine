@@ -2,7 +2,13 @@
 
 One line per finished piece of work, newest first. Dates are when the work was committed.
 
-## Phase 6: evaluation and observability
+## Phase 9: agents, teams and automations (engine side)
+
+- 9.6 Every connector sync keeps a log of what happened to each item (failures first to stay), and `GET /workspaces/{ws}/sources` lists a workspace's connectors with their collection.
+- 9.4 Automations: schedule (five-field cron with a time zone), new document and webhook triggers; run an agent, send its answer to Slack, a webhook or email, or refresh a connector. The runs table is the queue.
+- 9.2 Five agent templates (support, research, docs, contracts, hotel concierge); cloning one makes an agent and a collection of made-up sample documents.
+- 9.1 Saved agents (name, persona, collections, tools, model, retrieval settings); chat with one by sending `agent_id`. `AGENT_MODELS` is the allow-list of extra models.
+
 
 - 6.9 Thumbs-down answers can be promoted into a golden set (`/eval/feedback`, `/eval/sets/{id}/promote`); they start unreviewed.
 - 6.8 Every answer reports tokens, time per retrieval stage and cost; cost comes from `MODEL_PRICES` and is unknown, never guessed, without a price.
