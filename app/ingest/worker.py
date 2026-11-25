@@ -12,6 +12,7 @@ import contextlib
 import logging
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -54,6 +55,8 @@ class Worker:
         self._task: asyncio.Task | None = None
         self._wake = asyncio.Event()
         self._stopping = False
+        # told about each document that finished ingesting (automations listen)
+        self.on_ready: Callable[[uuid.UUID], Awaitable[None]] | None = None
 
     def _detect_ocr(self) -> OcrEngine | None:
         if not self.settings.ocr_enabled:
@@ -131,6 +134,11 @@ class Worker:
                     if done:
                         await self._set_document(claim.document_id, DocumentStatus.READY, session=s)
                     await s.commit()
+                if done and self.on_ready is not None:
+                    try:
+                        await self.on_ready(claim.document_id)
+                    except Exception:  # whatever listens must not fail the ingest
+                        log.exception("document-ready hook failed")
                 if done:
                     log.info(
                         "job done",
