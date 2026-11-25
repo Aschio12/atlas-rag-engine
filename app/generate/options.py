@@ -26,6 +26,15 @@ class AnswerOptions(BaseModel):
         max_length=MAX_CONDITIONS,
         description="Metadata filters, all must hold",
     )
+    persona: str | None = Field(
+        None,
+        max_length=2000,
+        description="Who the assistant should be (role and tone). It never overrides the "
+        "workspace's rules or the grounding and safety rules",
+    )
+    model: str | None = Field(
+        None, max_length=200, description="One of the allowed models; default: the server's"
+    )
     temperature: float = Field(0.1, ge=0, le=1)
     max_tokens: int = Field(800, ge=64, le=4000, description="Longest answer to generate")
     prompt_version: int | None = Field(

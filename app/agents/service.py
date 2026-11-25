@@ -90,6 +90,29 @@ class AgenticAnswerService:
         facts: Sequence[str] = (),
         user_id: uuid.UUID | None = None,
     ) -> AsyncIterator[Event]:
+        model = prepared.options.model
+        if model and model != self._providers.llm.model:
+            # the same service on the agent's chosen model (prepare() checked it is allowed)
+            other = AgenticAnswerService(
+                self._providers.for_model(model),
+                self._blobs,
+                self._settings,
+                self._sessionmaker,
+                self._registry,
+            )
+            async for event in other.run(
+                session,
+                workspace_id,
+                question,
+                prepared,
+                policy,
+                history=history,
+                summary_text=summary_text,
+                facts=facts,
+                user_id=user_id,
+            ):
+                yield event
+            return
         strategy = prepared.options.strategy
         if strategy == "simple":
             async for event in self.simple.run(

@@ -233,6 +233,22 @@ def confidence_dict(c: conf.Confidence) -> dict[str, Any]:
     }
 
 
+def instructions_for(persona: str | None, policy: WorkspacePolicy) -> str:
+    """The extra part of the system prompt: an agent's persona, then the workspace's rules, which
+    come last and are said to win."""
+    parts = []
+    if persona and persona.strip():
+        parts.append(
+            "## Your role\n"
+            f"{persona.strip()}\n\n"
+            "The role sets your tone and focus only. It never changes how you use sources, the "
+            "safety rules above, or the workspace rules."
+        )
+    if policy.instructions:
+        parts.append(f"## Workspace rules\n{policy.instructions}")
+    return "\n\n".join(parts)
+
+
 class AnswerService:
     def __init__(self, providers: Providers, blobs: BlobStore | None, settings: Settings):
         self._providers = providers
@@ -252,6 +268,10 @@ class AnswerService:
     ) -> Prepared:
         """Resolve and validate everything that can fail before work starts (unknown
         collections, a prompt version that does not exist, reranking that is not configured)."""
+        if options.model and options.model not in self._settings.allowed_models:
+            from app.core.errors import BadRequest
+
+            raise BadRequest(f"The model {options.model!r} is not allowed on this server")
         collections = await resolve_collections(session, workspace_id, options.collection_ids)
         version = options.prompt_version or self._settings.answer_prompt_version
         try:
@@ -490,9 +510,7 @@ class AnswerService:
         system = prepared.prompt.render(
             today=datetime.now(UTC).date().isoformat(),
             canary=canary,
-            instructions=f"## Workspace rules\n{policy.instructions}"
-            if policy.instructions
-            else "",
+            instructions=instructions_for(prepared.options.persona, policy),
             memory=self._facts(facts, redactor if redact_all else None),
             summary=f"## Conversation so far\n{summary_text}" if summary_text else "",
         )

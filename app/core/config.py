@@ -68,6 +68,24 @@ class Settings(BaseSettings):
     # default) means there is no web_search tool: agents only see the user's documents.
     web_search_url: str = ""
 
+    # --- saved agents and automations (Phase 9) -------------------------------
+    # Models a saved agent may pick besides LLM_MODEL, comma separated. Anything else is refused,
+    # so a member cannot point answers at a model nobody agreed to pay for.
+    agent_models: str = ""
+    automation_enabled: bool = True  # run the scheduler inside the API process
+    automation_poll_s: float = Field(default=5.0, gt=0)
+    automation_min_interval_s: int = Field(default=300, ge=60)  # closest a schedule may repeat
+    automation_webhook_cooldown_s: float = Field(default=10.0, ge=0)
+    automation_document_delay_s: float = Field(default=30.0, ge=0)  # batches bulk uploads
+    automation_timeout_s: float = Field(default=600.0, gt=0)
+    # Email for the "post summary" action. Off until SMTP_HOST and SMTP_FROM are set.
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""
+    smtp_starttls: bool = True
+
     # --- browser access (Studio) ---------------------------------------------
     # Origins a browser app may call the API from, comma separated. Empty means none, except that
     # development (APP_ENV=dev) also allows the Studio's default http://localhost:3000.
@@ -126,6 +144,16 @@ class Settings(BaseSettings):
             "fake": "fake-llm",
         }
         return self.llm_model or defaults[self.llm_provider]
+
+    @property
+    def allowed_models(self) -> list[str]:
+        """The server's model first, then the extra ones agents may use."""
+        extra = [m.strip() for m in self.agent_models.split(",") if m.strip()]
+        return list(dict.fromkeys([self.resolved_llm_model, *extra]))
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.smtp_host and self.smtp_from)
 
     @property
     def resolved_embed_model(self) -> str:

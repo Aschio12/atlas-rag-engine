@@ -15,6 +15,16 @@ class Providers:
         self._reranker: Reranker | None = None
         self._reranker_built = False
         self._rerank_cache = None
+        self._variants: dict[str, Providers] = {}
+
+    def for_model(self, model: str | None) -> "Providers":
+        """The same providers with another LLM model (a saved agent's choice). Everything else
+        is shared. Callers check the model is allowed before asking."""
+        if not model or model == self._settings.resolved_llm_model:
+            return self
+        if model not in self._variants:
+            self._variants[model] = _ModelVariant(self, model)
+        return self._variants[model]
 
     @property
     def reranker(self) -> Reranker | None:
@@ -61,6 +71,10 @@ class Providers:
         return self._store
 
     async def aclose(self) -> None:
+        for variant in self._variants.values():
+            client = getattr(variant._llm, "_client", None)
+            if client is not None:
+                await client.aclose()
         for p in (
             self._llm,
             self._embedder,
@@ -71,3 +85,30 @@ class Providers:
             client = getattr(p, "_client", None)
             if client is not None:
                 await client.aclose()
+
+
+class _ModelVariant(Providers):
+    """Its own LLM; embedder, vector store and reranker are the base's."""
+
+    def __init__(self, base: Providers, model: str):
+        super().__init__(base._settings.model_copy(update={"llm_model": model}))
+        self._base = base
+
+    @property
+    def embedder(self) -> Embedder:
+        return self._base.embedder
+
+    def embedder_for(self, model: str | None) -> Embedder:
+        return self._base.embedder_for(model)
+
+    @property
+    def vector_store(self) -> VectorStore:
+        return self._base.vector_store
+
+    @property
+    def reranker(self) -> Reranker | None:
+        return self._base.reranker
+
+    @property
+    def rerank_cache(self):
+        return self._base.rerank_cache
