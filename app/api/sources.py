@@ -64,6 +64,13 @@ class SourceList(BaseModel):
     total: int
 
 
+class WorkspaceSourceOut(SourceOut):
+    collection_name: str
+
+
+workspace_router = APIRouter(prefix="/workspaces/{workspace_id}/sources", tags=["sources"])
+
+
 async def _counts(session, source_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
     if not source_ids:
         return {}
@@ -233,3 +240,24 @@ async def delete_source(
     await session.delete(source)
     await session.commit()
     return Response(status_code=204)
+
+
+@workspace_router.get("", response_model=list[WorkspaceSourceOut])
+async def list_workspace_sources(access: ViewerAccess, session: SessionDep):
+    """Every connector in the workspace, with the collection it feeds (the import hub)."""
+    rows = (
+        await session.execute(
+            select(Source, Collection.name)
+            .join(Collection, Collection.id == Source.collection_id)
+            .where(Collection.workspace_id == access.workspace.id)
+            .order_by(Source.created_at.desc(), Source.id)
+            .limit(500)
+        )
+    ).all()
+    counts = await _counts(session, [source.id for source, _ in rows])
+    return [
+        WorkspaceSourceOut(
+            **_out(source, counts.get(source.id, 0)).model_dump(), collection_name=name
+        )
+        for source, name in rows
+    ]

@@ -35,14 +35,30 @@ if TYPE_CHECKING:
 log = logging.getLogger("atlas.sources")
 
 MAX_RECORDED_ERRORS = 10
+MAX_LOG_ENTRIES = 200
 SAVE_EVERY = 10  # persist counters after this many items so progress is visible
 
 
 def new_stats() -> dict[str, Any]:
     return {
         "discovered": 0, "created": 0, "updated": 0, "unchanged": 0, "skipped": 0,
-        "failed": 0, "removed": 0, "errors": [], "warnings": [],
+        "failed": 0, "removed": 0, "errors": [], "warnings": [], "log": [],
     }  # fmt: skip
+
+
+def log_item(stats: dict[str, Any], uri: str, outcome: str, error: str | None = None) -> None:
+    """One line of the last sync's log. A long sync keeps its first lines, and always has room
+    for failures, which are what people open the log to find."""
+    entries = stats["log"]
+    if len(entries) >= MAX_LOG_ENTRIES:
+        if error is None:
+            return
+        quiet = next((i for i, e in enumerate(entries) if not e.get("error")), None)
+        if quiet is None:
+            return
+        del entries[quiet]
+    entry = {"item": uri[:300], "outcome": outcome}
+    entries.append({**entry, "error": error} if error else entry)
 
 
 def now() -> datetime:
@@ -233,6 +249,7 @@ class SyncRunner:
     @staticmethod
     def _record_error(stats: dict[str, Any], uri: str, message: str) -> None:
         stats["failed"] += 1
+        log_item(stats, uri, "failed", message)
         if len(stats["errors"]) < MAX_RECORDED_ERRORS:
             stats["errors"].append({"item": uri, "error": message})
 
@@ -249,6 +266,7 @@ class SyncRunner:
             return
         if isinstance(item, ItemUnchanged):
             stats["unchanged"] += 1
+            log_item(stats, item.uri, "unchanged")
             return
         provisional = {"title_provisional": True} if item.title is None else {}
         meta = {**item.meta, **provisional}
@@ -261,7 +279,9 @@ class SyncRunner:
                         s, app.state.blobs, collection, existing, data=item.data,
                         filename=item.filename, content_type=item.content_type, extra_meta=meta,
                     )  # fmt: skip
-                    stats["updated" if job is not None else "unchanged"] += 1
+                    outcome = "updated" if job is not None else "unchanged"
+                    stats[outcome] += 1
+                    log_item(stats, item.uri, outcome)
                 else:
                     await create_document(
                         s, app.state.blobs, collection, data=item.data, filename=item.filename,
@@ -269,10 +289,13 @@ class SyncRunner:
                         source_uri=item.uri, title=item.title, extra_meta=meta, source_id=source_id,
                     )  # fmt: skip
                     stats["created"] += 1
+                    log_item(stats, item.uri, "created")
             except Conflict:
                 stats["unchanged"] += 1  # identical content already in the collection
+                log_item(stats, item.uri, "unchanged")
             except UnsupportedMedia as e:
                 stats["skipped"] += 1
+                log_item(stats, item.uri, "skipped")
                 log.info("skipped unsupported item", extra={"uri": item.uri, "why": str(e)})
             except Exception:
                 log.exception("could not store a synced item", extra={"uri": item.uri})
