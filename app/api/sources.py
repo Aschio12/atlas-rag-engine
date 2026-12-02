@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +17,7 @@ from app.api.documents import get_collection
 from app.core.auth import MemberAccess, ViewerAccess
 from app.core.deps import BlobsDep, SessionDep, SettingsDep
 from app.core.errors import BadRequest, Conflict, NotFound
+from app.core.limits import limited
 from app.db.models import Collection, Document, Source, SourceStatus, SourceType
 from app.ingest.connectors.github import GithubSourceConfig
 from app.ingest.connectors.web import WebSourceConfig
@@ -118,7 +119,12 @@ def _default_name(body: WebSourceCreate | GithubSourceCreate) -> str:
     return (parts.hostname or "site") + (parts.path.rstrip("/") or "")
 
 
-@router.post("", status_code=202, response_model=SourceOut)
+@router.post(
+    "",
+    status_code=202,
+    response_model=SourceOut,
+    dependencies=[Depends(limited("upload", MemberAccess))],
+)
 async def create_source(
     request: Request,
     collection_id: uuid.UUID,
@@ -194,7 +200,12 @@ async def get_source(
     return _out(source, (await _counts(session, [source.id])).get(source.id, 0))
 
 
-@router.post("/{source_id}/sync", status_code=202, response_model=SourceOut)
+@router.post(
+    "/{source_id}/sync",
+    status_code=202,
+    response_model=SourceOut,
+    dependencies=[Depends(limited("upload", MemberAccess))],
+)
 async def sync_source(
     request: Request,
     collection_id: uuid.UUID,

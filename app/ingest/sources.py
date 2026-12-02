@@ -21,7 +21,8 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select, update
 
-from app.core.errors import Conflict, UnsupportedMedia
+from app.core import quota
+from app.core.errors import Conflict, QuotaExceeded, UnsupportedMedia
 from app.db.models import Collection, Document, Source, SourceStatus, SourceType
 from app.ingest.connectors.base import Connector, ItemFailure, ItemUnchanged, SourceItem
 from app.ingest.connectors.github import GithubConnector, GithubSourceConfig
@@ -283,6 +284,9 @@ class SyncRunner:
                     stats[outcome] += 1
                     log_item(stats, item.uri, outcome)
                 else:
+                    await quota.check_documents(
+                        s, app.state.settings, collection.workspace_id, len(item.data)
+                    )
                     await create_document(
                         s, app.state.blobs, collection, data=item.data, filename=item.filename,
                         content_type=item.content_type, source_type=source_kind(item),
@@ -290,6 +294,8 @@ class SyncRunner:
                     )  # fmt: skip
                     stats["created"] += 1
                     log_item(stats, item.uri, "created")
+            except QuotaExceeded as e:
+                self._record_error(stats, item.uri, e.detail)
             except Conflict:
                 stats["unchanged"] += 1  # identical content already in the collection
                 log_item(stats, item.uri, "unchanged")
