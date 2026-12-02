@@ -9,11 +9,12 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import quote, urlsplit
 
-from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import quota
 from app.core.auth import MemberAccess, ViewerAccess
 from app.core.deps import BlobsDep, SessionDep, SettingsDep
 from app.core.errors import (
@@ -22,6 +23,7 @@ from app.core.errors import (
     PayloadTooLarge,
     UpstreamError,
 )
+from app.core.limits import limited
 from app.db.models import Collection, Document, DocumentStatus, IngestJob, JobState
 from app.graph.config import GraphConfig
 from app.graph.store import forget_document
@@ -214,7 +216,12 @@ def _parse_attributes_form(raw: str | None) -> dict[str, Any]:
         raise BadRequest(str(e)) from None
 
 
-@router.post("", status_code=201, response_model=DocumentOut)
+@router.post(
+    "",
+    status_code=201,
+    response_model=DocumentOut,
+    dependencies=[Depends(limited("upload", MemberAccess))],
+)
 async def upload_document(
     request: Request,
     collection_id: uuid.UUID,
@@ -232,6 +239,7 @@ async def upload_document(
     collection = await get_collection(session, access.workspace.id, collection_id)
     parsed_attributes = _parse_attributes_form(attributes)
     data = await read_limited(file, settings.max_upload_bytes)
+    await quota.check_documents(session, settings, access.workspace.id, len(data))
     doc, job = await create_document(
         session,
         blobs,
@@ -247,7 +255,12 @@ async def upload_document(
     return to_out(doc, job)
 
 
-@router.post("/text", status_code=201, response_model=DocumentOut)
+@router.post(
+    "/text",
+    status_code=201,
+    response_model=DocumentOut,
+    dependencies=[Depends(limited("upload", MemberAccess))],
+)
 async def create_text_document(
     request: Request,
     collection_id: uuid.UUID,
@@ -261,6 +274,7 @@ async def create_text_document(
     data = body.text.encode("utf-8")
     if len(data) > settings.max_upload_bytes:
         raise PayloadTooLarge(f"The text is larger than the {settings.max_upload_mb} MB limit")
+    await quota.check_documents(session, settings, access.workspace.id, len(data))
     ext = "md" if body.format == "markdown" else "txt"
     doc, job = await create_document(
         session,
@@ -277,7 +291,12 @@ async def create_text_document(
     return to_out(doc, job)
 
 
-@router.post("/url", status_code=201, response_model=DocumentOut)
+@router.post(
+    "/url",
+    status_code=201,
+    response_model=DocumentOut,
+    dependencies=[Depends(limited("upload", MemberAccess))],
+)
 async def create_url_document(
     request: Request,
     collection_id: uuid.UUID,
@@ -297,6 +316,7 @@ async def create_url_document(
         )
     except FetchError as e:
         raise (BadRequest if e.blocked else UpstreamError)(str(e)) from None
+    await quota.check_documents(session, settings, access.workspace.id, len(fetched.data))
     doc, job = await create_document(
         session,
         blobs,

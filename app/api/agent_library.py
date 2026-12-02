@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -22,9 +22,11 @@ from app.agents.gallery import BY_KEY, TEMPLATES, AgentTemplate
 from app.agents.profiles import AgentConfig, existing_collections, get_agent
 from app.api.agents import registry_of
 from app.api.answer import policy_of
+from app.core import quota
 from app.core.auth import MemberAccess, ViewerAccess
 from app.core.deps import BlobsDep, SessionDep, SettingsDep
 from app.core.errors import BadRequest, Conflict, NotFound
+from app.core.limits import limited
 from app.db.models import Agent, ChunkingStrategy, Collection
 from app.ingest.chunking import ChunkingConfig
 from app.ingest.enrichment.config import EnrichmentConfig
@@ -240,7 +242,12 @@ async def _free_name(session: AsyncSession, column, owner, workspace_id, wanted:
     return name
 
 
-@router.post("/agent-templates/{key}/clone", status_code=201, response_model=ClonedTemplate)
+@router.post(
+    "/agent-templates/{key}/clone",
+    status_code=201,
+    response_model=ClonedTemplate,
+    dependencies=[Depends(limited("upload", MemberAccess))],
+)
 async def clone_template(
     key: str,
     access: MemberAccess,
@@ -256,6 +263,8 @@ async def clone_template(
         raise NotFound("Template not found")
     workspace_id, user_id = access.workspace.id, access.user.id
     await _room_for_one_more(session, workspace_id)
+    size = sum(len(text.encode()) for _, text in template.documents)
+    await quota.check_documents(session, settings, workspace_id, size)
     collection = Collection(
         id=uuid.uuid4(),
         workspace_id=workspace_id,
