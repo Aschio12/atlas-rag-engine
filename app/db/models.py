@@ -2,11 +2,12 @@
 
 import enum
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -75,6 +76,15 @@ class Workspace(IdMixin, TimestampMixin, Base):
     )
     agents: Mapped[list["Agent"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
     automations: Mapped[list["Automation"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+    usage_counters: Mapped[list["UsageCounter"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+    api_keys: Mapped[list["ApiKey"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+    widget_sites: Mapped[list["WidgetSite"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )
 
@@ -651,3 +661,51 @@ class AutomationRun(IdMixin, Base):
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UsageCounter(IdMixin, Base):
+    """How many requests of a kind a workspace made on a day (Phase 10.2)."""
+
+    __tablename__ = "usage_counters"
+    __table_args__ = (UniqueConstraint("workspace_id", "day", "kind"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    day: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(16))
+    count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ApiKey(IdMixin, TimestampMixin, Base):
+    """A workspace key for programs (the MCP server, Phase 10.7). Only its hash is stored."""
+
+    __tablename__ = "api_keys"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    prefix: Mapped[str] = mapped_column(String(20))  # enough to recognise it by
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class WidgetSite(IdMixin, TimestampMixin, Base):
+    """A website allowed to embed the chat (Phase 10.6). Its key is public by nature."""
+
+    __tablename__ = "widget_sites"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    agent_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("agents.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    allowed_origins: Mapped[list] = mapped_column(JSON, default=list)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
