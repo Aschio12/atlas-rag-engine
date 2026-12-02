@@ -86,6 +86,23 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     smtp_starttls: bool = True
 
+    # --- limits and quotas (Phase 10.2) ---------------------------------------
+    # 0 turns a limit off. Rate limits are counted in this process's memory.
+    rate_limit_per_minute: int = Field(default=120, ge=0)  # questions, searches, uploads
+    login_attempts_per_5min: int = Field(default=10, ge=0)  # per address and email
+    widget_requests_per_minute: int = Field(default=20, ge=1)  # per site and per visitor
+    quota_documents: int = Field(default=0, ge=0)  # per workspace
+    quota_storage_mb: int = Field(default=0, ge=0)
+    quota_questions_per_day: int = Field(default=0, ge=0)
+
+    # --- hardening (Phase 10.3 to 10.5) ---------------------------------------
+    # Encrypts stored secrets (webhook addresses). Empty: derived from JWT_SECRET.
+    secret_key: SecretStr = SecretStr("")
+    max_parsed_chars: int = Field(default=5_000_000, ge=10_000)
+    embed_cache_entries: int = Field(default=2000, ge=0)  # query embeddings kept in memory
+    llm_fallback_provider: Literal["", "ollama", "openai", "anthropic", "fake"] = ""
+    llm_fallback_model: str = ""
+
     # --- browser access (Studio) ---------------------------------------------
     # Origins a browser app may call the API from, comma separated. Empty means none, except that
     # development (APP_ENV=dev) also allows the Studio's default http://localhost:3000.
