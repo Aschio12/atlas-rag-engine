@@ -23,6 +23,7 @@ from app.api import (
     retrievals,
     search,
     sources,
+    usage,
     workspaces,
 )
 
@@ -50,3 +51,4 @@ router.include_router(automations.router)
 router.include_router(automations.hooks)
 router.include_router(eval.router)
 router.include_router(graph.router)
+router.include_router(usage.router)
