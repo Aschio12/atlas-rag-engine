@@ -77,6 +77,10 @@ class TooManyRequests(AppError):
     status, code, title = 429, "too_many_requests", "Too many requests"
 
 
+class QuotaExceeded(AppError):
+    status, code, title = 429, "quota_exceeded", "Quota exceeded"
+
+
 class UpstreamError(AppError):
     """A remote system we were asked to contact (e.g. a URL being ingested) failed."""
 
