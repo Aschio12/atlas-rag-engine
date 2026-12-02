@@ -7,7 +7,7 @@ import re
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.auth import CurrentUser
 from app.core.deps import SessionDep, SettingsDep
 from app.core.errors import Conflict, Unauthorized
+from app.core.limits import check_rate
 from app.core.security import (
     MAX_PASSWORD_LENGTH,
     create_access_token,
@@ -84,7 +85,12 @@ async def register(body: RegisterIn, session: SessionDep) -> User:
 
 
 @router.post("/login", response_model=TokenOut)
-async def login(body: LoginIn, session: SessionDep, settings: SettingsDep) -> TokenOut:
+async def login(
+    body: LoginIn, request: Request, session: SessionDep, settings: SettingsDep
+) -> TokenOut:
+    # slows password guessing: per address and account, whether or not the account exists
+    client = request.client.host if request.client else "unknown"
+    check_rate(request, f"login:{client}:{body.email}", settings.login_attempts_per_5min, 300)
     user = (
         await session.execute(select(User).where(User.email == body.email))
     ).scalar_one_or_none()
