@@ -11,6 +11,7 @@ from app.automations.runner import AutomationRunner
 from app.core import tracing
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
+from app.core.limits import SlidingWindow
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
 from app.db.session import make_engine, make_sessionmaker
@@ -64,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Atlas RAG Engine", version="0.1.0", lifespan=lifespan)
     app.state.settings = settings
+    app.state.limiter = SlidingWindow()
     app.state.providers = providers
     app.state.engine = engine
     app.state.blobs = blobs

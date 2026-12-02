@@ -22,6 +22,8 @@ def settings(tmp_path) -> Settings:
         storage_dir=str(tmp_path / "blobs"),
         worker_enabled=False,
         ocr_enabled=False,
+        rate_limit_per_minute=0,  # the limit tests switch these on
+        login_attempts_per_5min=0,
     )
 
 
