@@ -16,7 +16,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
@@ -29,6 +29,7 @@ from app.api.memory import load_facts
 from app.core.auth import ViewerAccess, WorkspaceAccess
 from app.core.deps import SessionDep, SettingsDep
 from app.core.errors import NotFound
+from app.core.limits import limited
 from app.db.models import Conversation, Message, MessageRole
 from app.generate import memory as memory_logic
 from app.generate.events import Event
@@ -372,6 +373,7 @@ async def _remember(
 @router.post(
     "/{conversation_id}/messages",
     response_model=Exchange,
+    dependencies=[Depends(limited("question"))],
     responses={
         200: {"content": {"text/event-stream": {}}, "description": "JSON, or SSE if stream"}
     },

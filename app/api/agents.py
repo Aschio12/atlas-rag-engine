@@ -17,7 +17,7 @@ from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
@@ -34,6 +34,7 @@ from app.api.memory import load_facts
 from app.core.auth import ROLE_RANK, MemberAccess, ViewerAccess, WorkspaceAccess
 from app.core.deps import SessionDep, SettingsDep
 from app.core.errors import BadRequest, Conflict, NotFound
+from app.core.limits import limited
 from app.db.models import AgentRun, AgentStep, AgentTeam, Role
 from app.generate.memory import facts_for_prompt
 from app.generate.options import AnswerOptions
@@ -286,7 +287,12 @@ class ResearchRequest(JobScope):
     research: ResearchOptions = Field(default_factory=ResearchOptions)
 
 
-@router.post("/workspaces/{workspace_id}/research", status_code=202, response_model=Started)
+@router.post(
+    "/workspaces/{workspace_id}/research",
+    status_code=202,
+    response_model=Started,
+    dependencies=[Depends(limited("question", MemberAccess))],
+)
 async def start_research(
     body: ResearchRequest,
     access: MemberAccess,
@@ -501,7 +507,10 @@ async def delete_team(team_id: uuid.UUID, access: MemberAccess, session: Session
 
 
 @router.post(
-    "/workspaces/{workspace_id}/teams/{team_id}/run", status_code=202, response_model=Started
+    "/workspaces/{workspace_id}/teams/{team_id}/run",
+    status_code=202,
+    response_model=Started,
+    dependencies=[Depends(limited("question", MemberAccess))],
 )
 async def run_team_endpoint(
     team_id: uuid.UUID,

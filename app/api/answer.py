@@ -6,7 +6,7 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -16,6 +16,7 @@ from app.api.search import PassageOut
 from app.core.auth import ViewerAccess
 from app.core.deps import SessionDep, SettingsDep
 from app.core.errors import BadRequest
+from app.core.limits import limited
 from app.db.models import Workspace
 from app.generate.memory import facts_for_prompt
 from app.generate.options import AnswerOptions
@@ -123,6 +124,7 @@ def to_exception(data: dict[str, Any]) -> Exception:
     responses={
         200: {"content": {"text/event-stream": {}}, "description": "JSON, or SSE if stream"}
     },
+    dependencies=[Depends(limited("question"))],
 )
 async def answer(
     body: AnswerRequest,
