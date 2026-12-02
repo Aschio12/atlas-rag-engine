@@ -14,6 +14,7 @@ from app.api.answer import policy_of
 from app.api.memory import load_facts
 from app.automations import outbound
 from app.automations.specs import ACTION, PostSummaryAction, RefreshSourceAction, RunAgentAction
+from app.core import quota
 from app.core.errors import AppError
 from app.db.models import (
     Automation,
@@ -46,6 +47,7 @@ def prompt_with_documents(prompt: str, detail: dict[str, Any]) -> str:
 async def ask_agent(app: FastAPI, automation: Automation, agent_id: uuid.UUID, question: str):
     """One question to a saved agent, exactly as the API would answer it."""
     settings = app.state.settings
+    await quota.spend(app.state.sessionmaker, settings, automation.workspace_id, "question")
     async with app.state.sessionmaker() as session:
         workspace = await session.get(Workspace, automation.workspace_id)
         agent = await get_agent(session, workspace.id, agent_id)
