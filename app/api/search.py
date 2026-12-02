@@ -5,13 +5,14 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.auth import ViewerAccess
 from app.core.deps import SessionDep, SettingsDep
 from app.core.errors import BadRequest
+from app.core.limits import limited
 from app.retrieve.catalogue import build_catalogue
 from app.retrieve.filters import (
     MAX_CONDITIONS,
@@ -175,7 +176,11 @@ def _trace_out(t: RetrievalTrace) -> TraceOut:
     return TraceOut(**t.to_dict())
 
 
-@router.post("/workspaces/{workspace_id}/search", response_model=SearchOut)
+@router.post(
+    "/workspaces/{workspace_id}/search",
+    response_model=SearchOut,
+    dependencies=[Depends(limited("search"))],
+)
 async def search(
     body: SearchRequest,
     access: ViewerAccess,

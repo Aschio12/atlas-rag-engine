@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, or_, select
 
@@ -14,6 +14,7 @@ from app.api.documents import get_collection
 from app.core.auth import AdminAccess, ViewerAccess
 from app.core.deps import SessionDep
 from app.core.errors import BadRequest, NotFound
+from app.core.limits import limited
 from app.db.models import (
     KgCommunity,
     KgEntity,
@@ -284,7 +285,7 @@ async def rebuild(
     return await graph_summary(collection_id, access, session)
 
 
-@router.post("/search", response_model=GraphSearchOut)
+@router.post("/search", response_model=GraphSearchOut, dependencies=[Depends(limited("search"))])
 async def graph_search(
     collection_id: uuid.UUID,
     body: GraphSearchRequest,
