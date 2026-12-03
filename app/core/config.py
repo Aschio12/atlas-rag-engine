@@ -1,10 +1,13 @@
 """Application settings, grouped by concern and loaded from the environment / .env."""
 
+import re
 from functools import lru_cache
 from typing import Literal
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_ORIGIN = re.compile(r"https?://[A-Za-z0-9.\-\[\]:]+")
 
 # Placeholder secrets: fine for local development, rejected in production.
 INSECURE_JWT_PREFIXES = ("change-me", "dev-only", "secret")
@@ -209,6 +212,12 @@ class Settings(BaseSettings):
                 "JWT_SECRET must be a real secret of at least 32 characters when APP_ENV=prod "
                 "(generate one with: openssl rand -hex 32)"
             )
+        for origin in self.allowed_origins:
+            # "*" would let any website call the API with a token it got hold of
+            if not _ORIGIN.fullmatch(origin):
+                raise ValueError(
+                    f"CORS_ORIGINS entry {origin!r} must be like https://app.example.com"
+                )
         if self.llm_provider == "openai" and not self.openai_api_key.get_secret_value():
             raise ValueError("OPENAI_API_KEY is required when LLM_PROVIDER=openai")
         if self.llm_provider == "anthropic" and not self.anthropic_api_key.get_secret_value():
