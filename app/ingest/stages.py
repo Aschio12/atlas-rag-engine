@@ -66,6 +66,11 @@ async def parse_stage(ctx: StageContext) -> None:
         )
     except ParseError as e:
         raise PermanentError(str(e)) from None
+    # a small file can unpack into an enormous text; stop before it is chunked and embedded
+    if len(parsed.text) > ctx.settings.max_parsed_chars:
+        raise PermanentError(
+            f"The document holds more than {ctx.settings.max_parsed_chars:,} characters of text"
+        )
 
     if meta.get("title_provisional") and parsed.title:
         doc.title = parsed.title[:500]  # a crawled page or repo doc is titled by its own title
