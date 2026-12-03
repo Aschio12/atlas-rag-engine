@@ -306,8 +306,10 @@ class RetrievalPipeline:
         dense_texts = list(dict.fromkeys(j.text for j in jobs if j.kind == "dense"))
         if dense_texts:
             started = time.perf_counter()
-            for model in models:
-                embedded = await self._providers.embedder_for(model).embed(dense_texts)
+            batches = await asyncio.gather(  # one batch per embedding model, side by side
+                *(self._providers.embed_query(model, dense_texts) for model in models)
+            )
+            for model, embedded in zip(models, batches, strict=True):
                 vectors.update({(model, t): v for t, v in zip(dense_texts, embedded, strict=True)})
             trace.add("embed_query", started, models=models, texts=len(dense_texts))
 
