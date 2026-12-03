@@ -35,6 +35,7 @@ from app.automations.specs import (
     Trigger,
     WebhookTrigger,
 )
+from app.core import secrets_box
 from app.core.auth import AdminAccess, ViewerAccess
 from app.core.deps import SessionDep, SettingsDep
 from app.core.errors import BadRequest, Conflict, NotFound, TooManyRequests
@@ -118,11 +119,16 @@ def new_token() -> str:
     return secrets.token_urlsafe(32)
 
 
+def hint(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.hostname}/…"
+
+
 def redacted(action: dict[str, Any]) -> dict[str, Any]:
     out = {k: v for k, v in action.items() if k != "url"}
-    if url := action.get("url"):
-        parts = urlsplit(url)
-        out["url_hint"] = f"{parts.scheme}://{parts.hostname}/…"
+    url = action.get("url")
+    if url and "url_hint" not in out and url.startswith("http"):  # saved before encryption
+        out["url_hint"] = hint(url)
     return out
 
 
@@ -205,14 +211,18 @@ async def _validated(
         else:
             url = (action.url or "").strip()
             if not url and previous and previous.action.get("channel") == action.channel:
-                url = previous.action.get("url") or ""  # unchanged: it is never sent back
+                try:  # unchanged: it is never sent back
+                    url = secrets_box.unseal(previous.action.get("url") or "", settings)
+                except secrets_box.SecretUnreadable:
+                    url = ""
             if not url:
                 raise BadRequest("An address to post to is required")
             try:
                 await outbound.check_webhook_url(url, settings, request.app.state.url_resolver)
             except outbound.DeliveryError as exc:
                 raise BadRequest(str(exc)) from None
-            stored["url"], stored["to"] = url, None
+            stored["url"], stored["url_hint"] = secrets_box.seal(url, settings), hint(url)
+            stored["to"] = None
     return trigger.model_dump(mode="json"), stored
 
 

@@ -14,7 +14,7 @@ from app.api.answer import policy_of
 from app.api.memory import load_facts
 from app.automations import outbound
 from app.automations.specs import ACTION, PostSummaryAction, RefreshSourceAction, RunAgentAction
-from app.core import quota
+from app.core import quota, secrets_box
 from app.core.errors import AppError
 from app.db.models import (
     Automation,
@@ -130,9 +130,11 @@ async def deliver(
         if action.channel == "slack"
         else {"automation": automation.name, **result}
     )
-    await app.state.post_webhook(
-        action.url or "", payload, settings=settings, resolver=app.state.url_resolver
-    )
+    try:
+        url = secrets_box.unseal(action.url or "", settings)
+    except secrets_box.SecretUnreadable:
+        raise ActionError("The address cannot be read; enter it again") from None
+    await app.state.post_webhook(url, payload, settings=settings, resolver=app.state.url_resolver)
     return "Posted to Slack" if action.channel == "slack" else "Posted to the webhook"
 
 
@@ -164,7 +166,8 @@ async def refresh_source(app: FastAPI, automation: Automation, source_id: uuid.U
 
 
 async def perform(app: FastAPI, automation: Automation, detail: dict[str, Any]) -> dict[str, Any]:
-    action = ACTION.validate_python(automation.action)
+    stored = {k: v for k, v in automation.action.items() if k != "url_hint"}
+    action = ACTION.validate_python(stored)
     try:
         if isinstance(action, RefreshSourceAction):
             return await refresh_source(app, automation, action.source_id)
