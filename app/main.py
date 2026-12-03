@@ -11,6 +11,7 @@ from app.automations.runner import AutomationRunner
 from app.core import tracing
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
+from app.core.hardening import HardeningMiddleware
 from app.core.limits import SlidingWindow
 from app.core.logging import setup_logging
 from app.core.middleware import RequestContextMiddleware
@@ -82,6 +83,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.run_manager = run_manager
     app.state.eval_manager = eval_manager
 
+    app.add_middleware(
+        HardeningMiddleware,
+        max_body_bytes=settings.max_upload_bytes,
+        https=settings.app_env == "prod",
+    )
     app.add_middleware(RequestContextMiddleware)
     if settings.allowed_origins:  # added last, so it is the outermost: preflights never reach auth
         app.add_middleware(
