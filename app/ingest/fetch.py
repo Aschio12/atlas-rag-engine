@@ -11,9 +11,8 @@ Defences, all enforced here:
 * the body is streamed with a hard size cap and an overall timeout;
 * proxies/netrc from the environment are ignored.
 
-Known limit: validation and connection are two DNS lookups, so a hostile DNS server could
-answer differently the second time (DNS rebinding). For hostile multi-tenant deployments also
-route this service's egress through a filtering proxy (see Phase 10 hardening).
+The connection goes to the address that was checked (`GuardedTransport`), so a DNS server that
+changes its answer between the check and the connection gains nothing.
 """
 
 from __future__ import annotations
@@ -110,6 +109,41 @@ def _filename(url: httpx.URL, disposition: str | None) -> str | None:
     return unquote(last) or None
 
 
+class GuardedTransport(httpx.AsyncBaseTransport):
+    """Connects to the very address that was checked.
+
+    Checking a name and then letting the client look it up again leaves a gap: a hostile DNS
+    server can answer with a public address first and a private one second ("DNS rebinding").
+    This resolves once per request, refuses anything not public, and connects to that address,
+    keeping the name for the Host header and the TLS certificate check.
+    """
+
+    def __init__(
+        self, resolver: Resolver = system_resolver, inner: httpx.AsyncBaseTransport | None = None
+    ):
+        self._resolver = resolver
+        self._inner = inner or httpx.AsyncHTTPTransport()
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        host = request.url.host
+        try:
+            addresses = [str(ipaddress.ip_address(host))]
+        except ValueError:
+            port = request.url.port or (443 if request.url.scheme == "https" else 80)
+            addresses = await self._resolver(host, port)
+        if not addresses or not all(_is_public(a) for a in addresses):
+            raise FetchError(
+                "That address is not allowed: it points to a private or internal network",
+                blocked=True,
+            )
+        request.extensions = {**request.extensions, "sni_hostname": host}
+        request.url = request.url.copy_with(host=addresses[0])  # the Host header is already set
+        return await self._inner.handle_async_request(request)
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
+
+
 async def fetch_url(
     url: str,
     *,
@@ -119,6 +153,8 @@ async def fetch_url(
     resolver: Resolver = system_resolver,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> Fetched:
+    if transport is None and not allow_private:
+        transport = GuardedTransport(resolver)
     try:
         return await asyncio.wait_for(
             _fetch(url, max_bytes, timeout_s, allow_private, resolver, transport),
