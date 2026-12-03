@@ -16,7 +16,14 @@ from typing import Any
 import httpx
 
 from app.core.config import Settings
-from app.ingest.fetch import USER_AGENT, FetchError, Resolver, system_resolver, validate_url
+from app.ingest.fetch import (
+    USER_AGENT,
+    FetchError,
+    GuardedTransport,
+    Resolver,
+    system_resolver,
+    validate_url,
+)
 
 TIMEOUT_S = 15.0
 MAX_TEXT = 3500
@@ -55,6 +62,8 @@ async def post_webhook(
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> int:
     target = await check_webhook_url(url, settings, resolver)
+    if transport is None and not settings.allow_private_urls:
+        transport = GuardedTransport(resolver)
     try:
         async with httpx.AsyncClient(
             timeout=TIMEOUT_S,
@@ -65,6 +74,8 @@ async def post_webhook(
         ) as client:
             async with client.stream("POST", target, json=payload) as response:
                 status = response.status_code  # the body is never read
+    except FetchError as exc:
+        raise DeliveryError(str(exc)) from None
     except httpx.HTTPError as exc:
         raise DeliveryError(f"Could not reach the webhook ({type(exc).__name__})") from None
     if status >= 300:
