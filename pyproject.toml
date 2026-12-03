@@ -12,6 +12,7 @@ dependencies = [
     "alembic>=1.13",
     "httpx>=0.27",
     "pyjwt>=2.8",
+    "cryptography>=42",  # encrypts stored webhook addresses
     "python-multipart>=0.0.20",
     "defusedxml>=0.7.1",
     "pdfplumber>=0.11",
