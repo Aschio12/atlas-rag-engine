@@ -2,6 +2,7 @@
 
 from app.core.config import Settings
 from app.providers.base import LLM, Embedder, Reranker, VectorStore
+from app.providers.cache import EmbeddingCache
 from app.providers.factory import build_embedder, build_llm, build_reranker, build_vector_store
 
 
@@ -16,6 +17,7 @@ class Providers:
         self._reranker_built = False
         self._rerank_cache = None
         self._variants: dict[str, Providers] = {}
+        self.query_cache = EmbeddingCache(settings.embed_cache_entries)
 
     def for_model(self, model: str | None) -> "Providers":
         """The same providers with another LLM model (a saved agent's choice). Everything else
@@ -65,6 +67,10 @@ class Providers:
             self._embedders[model] = build_embedder(self._settings, model)
         return self._embedders[model]
 
+    async def embed_query(self, model: str | None, texts: list[str]) -> list[list[float]]:
+        """Embeddings for search queries, cached. Documents are never cached."""
+        return await self.query_cache.embed(self.embedder_for(model), texts)
+
     @property
     def vector_store(self) -> VectorStore:
         self._store = self._store or build_vector_store(self._settings)
@@ -100,6 +106,9 @@ class _ModelVariant(Providers):
 
     def embedder_for(self, model: str | None) -> Embedder:
         return self._base.embedder_for(model)
+
+    async def embed_query(self, model: str | None, texts: list[str]) -> list[list[float]]:
+        return await self._base.embed_query(model, texts)
 
     @property
     def vector_store(self) -> VectorStore:
