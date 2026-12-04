@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select, update
@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.auth import MemberAccess, ViewerAccess
 from app.core.deps import SessionDep
 from app.core.errors import Conflict, NotFound
+from app.core.limits import limited
 from app.db.models import Collection, Document, DocumentStatus, IngestJob, JobState
 from app.ingest import queue
 
@@ -190,3 +191,62 @@ async def job_events(job_id: uuid.UUID, access: ViewerAccess, request: Request):
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+# ---- the dead-letter queue (Phase 10.5) --------------------------------------------------------
+# A job that used up its attempts stays `failed`. These list them, send them round again, or
+# take them off the list.
+
+dead_letter = APIRouter(prefix="/workspaces/{workspace_id}/dead-letter", tags=["jobs"])
+MAX_DEAD = 200
+
+
+class Retried(BaseModel):
+    retried: int
+
+
+def _dead(workspace_id: uuid.UUID):
+    return _scoped(workspace_id).where(
+        IngestJob.state == JobState.FAILED, Document.status == DocumentStatus.FAILED
+    )
+
+
+@dead_letter.get("", response_model=JobList)
+async def list_dead_jobs(access: ViewerAccess, session: SessionDep):
+    base = _dead(access.workspace.id)
+    total = (await session.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
+    rows = await session.execute(base.order_by(IngestJob.created_at.desc()).limit(MAX_DEAD))
+    return JobList(items=[_to_out(job, title) for job, title, _ in rows.all()], total=total)
+
+
+@dead_letter.post(
+    "/retry",
+    response_model=Retried,
+    dependencies=[Depends(limited("upload", MemberAccess))],
+)
+async def retry_dead_jobs(access: MemberAccess, request: Request, session: SessionDep):
+    """Give every failed job a fresh set of attempts."""
+    rows = await session.execute(_dead(access.workspace.id).limit(MAX_DEAD))
+    retried = 0
+    for job, _, _ in rows.all():
+        if await queue.reset_for_retry(session, job.id):
+            await session.execute(
+                update(Document)
+                .where(Document.id == job.document_id)
+                .values(status=DocumentStatus.PENDING)
+            )
+            retried += 1
+    await session.commit()
+    request.app.state.worker.wake()
+    return Retried(retried=retried)
+
+
+@dead_letter.delete("/{job_id}", status_code=204)
+async def discard_dead_job(job_id: uuid.UUID, access: MemberAccess, session: SessionDep):
+    """Take a failed job off the list. The document stays, marked failed."""
+    job, _, _ = await _get(session, access.workspace.id, job_id)
+    if job.state != JobState.FAILED:
+        raise Conflict("Only failed jobs can be discarded")
+    await session.delete(job)
+    await session.commit()
+    return Response(status_code=204)
