@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -252,6 +253,15 @@ async def _import(args: argparse.Namespace) -> int:
         await app.state.engine.dispose()
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    from app.mcp_bridge import bridge
+
+    key = args.key or os.environ.get("ATLAS_API_KEY", "")
+    if not key:
+        raise ValueError("an API key is needed: --key or ATLAS_API_KEY")
+    return bridge(args.url, key)
+
+
 # ---- the parser -----------------------------------------------------------------------------
 
 
@@ -323,12 +333,18 @@ def build_parser() -> argparse.ArgumentParser:
     imp.add_argument("--file", type=Path, required=True)
     imp.add_argument("--replace", action="store_true")
     imp.set_defaults(func=cmd_import)
+
+    mcp = top.add_parser("mcp", help="connect a stdio MCP client to a running Atlas")
+    mcp.add_argument("--url", default="http://localhost:8000")
+    mcp.add_argument("--key", help="an Atlas API key (default: the ATLAS_API_KEY variable)")
+    mcp.set_defaults(func=cmd_mcp)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if args.command in ("run", "ablate") and not (args.suite or getattr(args, "workspace", None)):
+    command = getattr(args, "command", None)  # `atlas mcp` has no sub-command
+    if command in ("run", "ablate") and not (args.suite or getattr(args, "workspace", None)):
         build_parser().error("--suite is required")
     try:
         return args.func(args)
