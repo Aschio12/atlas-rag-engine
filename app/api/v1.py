@@ -6,6 +6,7 @@ from app.api import (
     agent_library,
     agents,
     answer,
+    api_keys,
     auth,
     automations,
     chunks,
@@ -15,6 +16,7 @@ from app.api import (
     eval,
     graph,
     jobs,
+    mcp,
     memory,
     policy,
     prompts,
@@ -55,3 +57,5 @@ router.include_router(eval.router)
 router.include_router(graph.router)
 router.include_router(usage.router)
 router.include_router(widget.router)
+router.include_router(api_keys.router)
+router.include_router(mcp.router)
