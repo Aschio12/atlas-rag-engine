@@ -1,6 +1,12 @@
 """The MCP server (Phase 10.7): keys, the protocol and that a key stays in its workspace."""
 
+import io
+import json
+
+import httpx
 import pytest
+
+from app.mcp_bridge import bridge
 
 
 @pytest.fixture
@@ -54,3 +60,20 @@ async def test_a_key_is_needed_and_can_be_revoked(client, key):
     assert (await rpc(client, key, "ping", origin="https://evil.example")).status_code == 403
     await client.delete(f"/v1/workspaces/{key['ws']}/api-keys/{key['id']}", headers=key["headers"])
     assert (await rpc(client, key, "ping")).status_code == 401
+
+
+def test_the_stdio_bridge_passes_lines_both_ways():
+    def serve(request):
+        assert request.headers["authorization"] == "Bearer atlas_sk_x"
+        message = json.loads(request.content)
+        if "id" not in message:
+            return httpx.Response(202)
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": message["id"], "result": {}})
+
+    lines = '{"jsonrpc":"2.0","method":"notifications/initialized"}\nnot json\n'
+    lines += '{"jsonrpc":"2.0","id":7,"method":"ping"}\n'
+    out = io.StringIO()
+    client = httpx.Client(transport=httpx.MockTransport(serve))
+    bridge("http://atlas", "atlas_sk_x", stdin=io.StringIO(lines), stdout=out, client=client)
+    replies = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert [r.get("id") for r in replies] == [None, 7]
