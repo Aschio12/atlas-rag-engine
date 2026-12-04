@@ -404,6 +404,7 @@ async def webhook(
     session: SessionDep,
     settings: SettingsDep,
     x_atlas_token: Annotated[str | None, Header(max_length=200)] = None,
+    idempotency_key: Annotated[str | None, Header(max_length=100)] = None,
 ):
     """Fire a webhook automation. Send its secret in `X-Atlas-Token`; no sign-in is involved.
     The request body is not read: nothing from the caller reaches the model."""
@@ -418,6 +419,16 @@ async def webhook(
         and automation.trigger_type == "webhook"
     ):
         raise NotFound("Not found")
+    if idempotency_key:  # a caller retrying the same delivery gets the run it already made
+        earlier = await session.execute(
+            select(AutomationRun)
+            .where(AutomationRun.automation_id == automation.id, AutomationRun.trigger == "webhook")
+            .order_by(AutomationRun.created_at.desc())
+            .limit(50)
+        )
+        for run in earlier.scalars():
+            if run.detail.get("idempotency_key") == idempotency_key:
+                return AutomationQueued(run_id=run.id)
     cooldown = settings.automation_webhook_cooldown_s
     recent = await session.execute(
         select(AutomationRun.id)
@@ -431,5 +442,9 @@ async def webhook(
     if recent.first() is not None or await _pending(session, automation.id) >= MAX_PENDING:
         raise TooManyRequests("This automation was just triggered; try again shortly")
     return AutomationQueued(
-        run_id=await request.app.state.automations.enqueue(automation.id, "webhook")
+        run_id=await request.app.state.automations.enqueue(
+            automation.id,
+            "webhook",
+            {"idempotency_key": idempotency_key} if idempotency_key else None,
+        )
     )
