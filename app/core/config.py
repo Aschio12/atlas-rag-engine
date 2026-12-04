@@ -222,6 +222,14 @@ class Settings(BaseSettings):
             raise ValueError("OPENAI_API_KEY is required when LLM_PROVIDER=openai")
         if self.llm_provider == "anthropic" and not self.anthropic_api_key.get_secret_value():
             raise ValueError("ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic")
+        for provider, key in (
+            ("openai", self.openai_api_key),
+            ("anthropic", self.anthropic_api_key),
+        ):
+            if self.llm_fallback_provider == provider and not key.get_secret_value():
+                raise ValueError(
+                    f"{provider.upper()}_API_KEY is required for LLM_FALLBACK_PROVIDER={provider}"
+                )
         if self.embed_provider == "openai" and not self.openai_api_key.get_secret_value():
             raise ValueError("OPENAI_API_KEY is required when EMBED_PROVIDER=openai")
         if self.rerank_provider == "cohere" and not self.rerank_api_key.get_secret_value():
