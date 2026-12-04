@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.agents.manager import RunManager
 from app.agents.runs import interrupt_running
-from app.api import health, v1
+from app.api import health, v1, widget
 from app.automations.outbound import post_webhook, send_email
 from app.automations.runner import AutomationRunner
 from app.core import tracing
@@ -102,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(v1.router)
+    app.include_router(widget.public)  # at the root: it is what websites embed
     return app
 
 
