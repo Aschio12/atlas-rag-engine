@@ -4,6 +4,7 @@ from app.core.config import Settings
 from app.providers.anthropic import AnthropicLLM
 from app.providers.base import LLM, Embedder, Reranker, VectorStore
 from app.providers.fake import FakeEmbedder, FakeLLM, FakeReranker, InMemoryVectorStore
+from app.providers.fallback import FallbackLLM
 from app.providers.ollama import OllamaEmbedder, OllamaLLM
 from app.providers.openai import OpenAIEmbedder, OpenAILLM
 from app.providers.qdrant import QdrantStore
@@ -11,6 +12,21 @@ from app.providers.rerank import CrossEncoderReranker, HTTPReranker, LLMReranker
 
 
 def build_llm(s: Settings) -> LLM:
+    """The configured chat model, backed by LLM_FALLBACK_PROVIDER when that is set."""
+    primary = _build_llm(s)
+    if not s.llm_fallback_provider:
+        return primary
+    second = s.model_copy(
+        update={
+            "llm_provider": s.llm_fallback_provider,
+            "llm_model": s.llm_fallback_model,
+            "llm_fallback_provider": "",
+        }
+    )
+    return FallbackLLM(primary, _build_llm(second))
+
+
+def _build_llm(s: Settings) -> LLM:
     model = s.resolved_llm_model
     match s.llm_provider:
         case "ollama":
