@@ -384,6 +384,16 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set (and `pip install .[otel]`) there is a sp
 
 **Resilience.** Ingestion jobs are idempotent and retried with backoff; those that run out of attempts are listed at `/v1/workspaces/{ws}/dead-letter` to retry or discard. `LLM_FALLBACK_PROVIDER` names a second model, used after one retry when the first is down (never halfway through a streamed answer, and its tokens are priced as the first model's). A webhook call with an `Idempotency-Key` header starts one run however often it is repeated.
 
+### Embeddable chat widget (10.6)
+
+An admin registers a website with an agent and the origins allowed to embed it (`/v1/workspaces/{ws}/widget-sites`), then the site adds:
+
+```html
+<script src="https://your-atlas.example/widget.js" data-key="pk_..."></script>
+```
+
+The chat runs in an iframe served by the engine with `frame-ancestors` set to those origins. The agent must be limited to chosen projects; visitors get a plain search-and-answer with no tools and no workspace memory, within their own rate limit and the workspace's quota. The site key is public by nature: the origin list stops other websites framing the chat, not a script outside a browser.
+
 ## Providers
 
 | Interface | Implementations |
