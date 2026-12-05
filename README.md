@@ -380,6 +380,10 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set (and `pip install .[otel]`) there is a sp
 
 **Limits and usage.** Questions, searches and uploads are rate limited per workspace (`RATE_LIMIT_PER_MINUTE`, with `Retry-After`) and counted per day; `QUOTA_DOCUMENTS`, `QUOTA_STORAGE_MB` and `QUOTA_QUESTIONS_PER_DAY` cap what a workspace may hold and ask. `GET /v1/workspaces/{ws}/usage` shows both. Rate limits are kept in memory, so they count per API process.
 
+**Security.** See [SECURITY.md](SECURITY.md). **Performance:** query embeddings are cached and models embed side by side; `python loadtest/run.py` checks p50 and p95 against `loadtest/budgets.json` ([last results](loadtest/results.md), measured with fake models).
+
+**Resilience.** Ingestion jobs are idempotent and retried with backoff; those that run out of attempts are listed at `/v1/workspaces/{ws}/dead-letter` to retry or discard. `LLM_FALLBACK_PROVIDER` names a second model, used after one retry when the first is down (never halfway through a streamed answer, and its tokens are priced as the first model's). A webhook call with an `Idempotency-Key` header starts one run however often it is repeated.
+
 ## Providers
 
 | Interface | Implementations |
