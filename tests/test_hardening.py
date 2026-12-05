@@ -48,3 +48,21 @@ async def test_the_connection_goes_to_the_checked_address():
     assert seen[0].url.host == "93.184.216.34"
     assert seen[0].headers["host"] == "docs.example.com"
     assert seen[0].extensions["sni_hostname"] == "docs.example.com"
+
+
+async def test_ipv4_is_tried_first_and_a_dead_address_is_skipped():
+    tried = []
+
+    async def resolver(host, port):
+        return ["2606:2800:220::1", "93.184.216.34", "93.184.216.35"]
+
+    def serve(request):
+        tried.append(request.url.host)
+        if request.url.host == "93.184.216.34":
+            raise httpx.ConnectError("unreachable", request=request)
+        return httpx.Response(200)
+
+    transport = GuardedTransport(resolver, httpx.MockTransport(serve))
+    async with httpx.AsyncClient(transport=transport) as client:
+        assert (await client.get("https://docs.example.com/")).status_code == 200
+    assert tried == ["93.184.216.34", "93.184.216.35"]

@@ -137,7 +137,16 @@ class GuardedTransport(httpx.AsyncBaseTransport):
                 blocked=True,
             )
         request.extensions = {**request.extensions, "sni_hostname": host}
-        request.url = request.url.copy_with(host=addresses[0])  # the Host header is already set
+        url = request.url  # the Host header is already set from it
+        # IPv4 first (many machines have no IPv6 route), then the next one if it cannot connect
+        *others, last = sorted(addresses, key=lambda a: ":" in a)
+        for address in others:
+            request.url = url.copy_with(host=address)
+            try:
+                return await self._inner.handle_async_request(request)
+            except httpx.ConnectError:
+                continue
+        request.url = url.copy_with(host=last)
         return await self._inner.handle_async_request(request)
 
     async def aclose(self) -> None:
