@@ -77,3 +77,10 @@ async def test_origins_must_be_exact_https_sites(client, site):
             headers=site["headers"],
         )
         assert r.status_code == 422, origin
+
+
+async def test_each_visitor_has_their_own_limit(app, client, site):
+    app.state.settings.widget_requests_per_minute = 2
+    url = f"/widget/{site['key']}/chat"
+    codes = [(await client.post(url, json={"question": "refunds?"})).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]

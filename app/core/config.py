@@ -93,7 +93,7 @@ class Settings(BaseSettings):
     # 0 turns a limit off. Rate limits are counted in this process's memory.
     rate_limit_per_minute: int = Field(default=120, ge=0)  # questions, searches, uploads
     login_attempts_per_5min: int = Field(default=10, ge=0)  # per address and email
-    widget_requests_per_minute: int = Field(default=20, ge=1)  # per site and per visitor
+    widget_requests_per_minute: int = Field(default=20, ge=1)  # per visitor; a site gets 5x
     quota_documents: int = Field(default=0, ge=0)  # per workspace
     quota_storage_mb: int = Field(default=0, ge=0)
     quota_questions_per_day: int = Field(default=0, ge=0)

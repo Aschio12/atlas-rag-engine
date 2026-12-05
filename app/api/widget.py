@@ -36,6 +36,7 @@ router = APIRouter(prefix="/workspaces/{workspace_id}/widget-sites", tags=["widg
 public = APIRouter(tags=["widget"])
 
 MAX_SITES = 20
+SITE_SHARE = 5  # a site takes this many times what one visitor may
 _SITE_ORIGIN = re.compile(
     r"https://[a-z0-9.\-]+(:\d{1,5})?|http://(localhost|127\.0\.0\.1)(:\d{1,5})?"
 )
@@ -213,8 +214,10 @@ async def chat(
     if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
         raise Forbidden("Open the chat through its widget")
     visitor = request.client.host if request.client else "unknown"
-    check_rate(request, f"widget:{site.id}", settings.widget_requests_per_minute)
-    check_rate(request, f"widget:{site.id}:{visitor}", settings.widget_requests_per_minute)
+    # each visitor first, so one noisy visitor cannot use up the whole site's allowance
+    per_minute = settings.widget_requests_per_minute
+    check_rate(request, f"widget:{site.id}:{visitor}", per_minute)
+    check_rate(request, f"widget:{site.id}", per_minute * SITE_SHARE)
     await quota.spend(request.app.state.sessionmaker, settings, site.workspace_id, "question")
 
     workspace = await session.get(Workspace, site.workspace_id)
