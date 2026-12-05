@@ -374,6 +374,12 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set (and `pip install .[otel]`) there is a sp
 ### Feedback loop (6.9)
 `GET /eval/feedback` lists your own thumbs-down answers with their question and cited documents (private: nobody else's); `POST /eval/sets/{id}/promote` turns one into a golden question once you say where the right answer is (or that the documents cannot answer it). It starts unreviewed; `PATCH .../items/{id}` with `reviewed: true` signs it off.
 
+## Platform hardening (Phase 10)
+
+**Isolation.** Every workspace route checks membership and answers 404 to anyone else; searches are filtered by workspace on the server after any filter the caller sends. `tests/test_tenancy.py` walks every route in the API description, so a new route is covered the day it is added.
+
+**Limits and usage.** Questions, searches and uploads are rate limited per workspace (`RATE_LIMIT_PER_MINUTE`, with `Retry-After`) and counted per day; `QUOTA_DOCUMENTS`, `QUOTA_STORAGE_MB` and `QUOTA_QUESTIONS_PER_DAY` cap what a workspace may hold and ask. `GET /v1/workspaces/{ws}/usage` shows both. Rate limits are kept in memory, so they count per API process.
+
 ## Providers
 
 | Interface | Implementations |
