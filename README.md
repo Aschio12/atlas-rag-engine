@@ -394,6 +394,17 @@ An admin registers a website with an agent and the origins allowed to embed it (
 
 The chat runs in an iframe served by the engine with `frame-ancestors` set to those origins. The agent must be limited to chosen projects; visitors get a plain search-and-answer with no tools and no workspace memory, within their own rate limit and the workspace's quota. The site key is public by nature: the origin list stops other websites framing the chat, not a script outside a browser.
 
+### MCP server (10.7)
+
+Create a key (`POST /v1/workspaces/{ws}/api-keys`) and point an MCP client at the workspace. It gets two read-only tools, `search_documents` and `list_collections`.
+
+```bash
+# over HTTP
+claude mcp add --transport http atlas http://localhost:8000/v1/mcp --header "Authorization: Bearer atlas_sk_..."
+# or over stdio
+ATLAS_API_KEY=atlas_sk_... atlas mcp --url http://localhost:8000
+```
+
 ## Providers
 
 | Interface | Implementations |
