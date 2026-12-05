@@ -2,6 +2,16 @@
 
 One line per finished piece of work, newest first. Dates are when the work was committed.
 
+## Phase 10: platform hardening
+
+- 10.7 MCP server at `/v1/mcp` (search_documents, list_collections) with workspace API keys, and `atlas mcp` for stdio clients.
+- 10.6 Embeddable chat widget: per-site key, origin allow-list enforced by `frame-ancestors`, agents limited to chosen projects.
+- 10.5 Fallback model after one retry, idempotency keys on webhooks, and a dead-letter queue for failed ingestion jobs.
+- 10.4 Query embedding cache, parallel embedding across models, a load test with p50 and p95 budgets.
+- 10.3 Webhook addresses encrypted, security headers and body ceiling, strict CORS origins, URL fetches pinned to the checked address, parsed-text cap, dependency audit in CI, SECURITY.md.
+- 10.2 Per-workspace rate limits and quotas, login attempt limit, usage endpoint.
+- 10.1 Tenancy tests that walk every workspace route and attack retrieval across workspaces.
+
 ## Phase 9: agents, teams and automations (engine side)
 
 - 9.6 Every connector sync keeps a log of what happened to each item (failures first to stay), and `GET /workspaces/{ws}/sources` lists a workspace's connectors with their collection.
