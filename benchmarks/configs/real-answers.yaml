@@ -1,0 +1,10 @@
+# Answers from a real model (qwen2.5:3b on Ollama), over hybrid search reranked by a real
+# cross-encoder. Run by the Benchmark workflow.
+name: real-answers
+chunking_strategy: recursive
+chunking: {target_tokens: 128, overlap_tokens: 16, max_tokens: 256}
+retrieval:
+  mode: hybrid
+  top_k: 8
+  rerank: {enabled: true}
+answer: {strategy: simple, judge: lexical}
