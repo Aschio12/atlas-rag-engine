@@ -1,0 +1,60 @@
+name: Benchmark
+# The Kestrel suite with real models instead of the stand-ins: retrieval for six configurations,
+# then answers from a small local model. CPU only, so it takes a while. Results are artifacts.
+on:
+  workflow_dispatch:
+    inputs:
+      llm_model:
+        description: Ollama chat model for the answers
+        default: qwen2.5:3b
+env:
+  LLM_PROVIDER: ollama
+  LLM_MODEL: ${{ inputs.llm_model || 'qwen2.5:3b' }}
+  EMBED_PROVIDER: ollama
+  EMBED_MODEL: nomic-embed-text
+  RERANK_PROVIDER: local
+  OLLAMA_URL: http://localhost:11434
+  VECTOR_STORE: memory
+  SUITE: benchmarks/suites/kestrel-docs
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: docker run -d --name ollama -p 11434:11434 ollama/ollama
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev,rerank]"
+      - run: curl --silent --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:11434/api/tags
+      - run: docker exec ollama ollama pull "$EMBED_MODEL"
+      - run: >
+          atlas eval ablate --suite "$SUITE" --matrix benchmarks/matrices/real-models.yaml
+          --use-env --sort recall@5 --out real-retrieval.md --json real-retrieval.json
+      - run: cat real-retrieval.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-retrieval
+          path: real-retrieval.*
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: docker run -d --name ollama -p 11434:11434 ollama/ollama
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev,rerank]"
+      - run: curl --silent --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:11434/api/tags
+      - run: docker exec ollama ollama pull "$EMBED_MODEL"
+      - run: docker exec ollama ollama pull "$LLM_MODEL"
+      - run: >
+          atlas eval run --suite "$SUITE" --config benchmarks/configs/real-answers.yaml
+          --use-env --out real-answers.md --json real-answers.json
+      - run: cat real-answers.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-answers
+          path: real-answers.*
