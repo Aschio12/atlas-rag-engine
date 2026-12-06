@@ -9,8 +9,28 @@ built-in evaluation harness. The web app is
 [Releases](https://github.com/Aschio12/atlas-rag-engine/releases) ·
 [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-> **Status:** 0.11.0. Phases 1 to 11 are built and tested with deterministic stand-in models. How
-> good the answers are with real models has not been measured.
+[![CI](https://github.com/Aschio12/atlas-rag-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/Aschio12/atlas-rag-engine/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Aschio12/atlas-rag-engine)](https://github.com/Aschio12/atlas-rag-engine/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+![Asking a question in Atlas Studio: a cited answer, the retrieval inspector and the knowledge graph](docs/images/atlas-tour.gif)
+
+<sub>Recorded with the stand-in models (`docker-compose.fake.yml`), so the answer is copied from
+the best passage. The pipeline, citations and inspector are the real ones.</sub>
+
+## Why it is different
+
+- **Every answer shows its work.** Each `[S1]` points to a document, page and character span; the
+  [inspector](docs/images/inspector.png) shows what dense search, keyword search, fusion and the
+  reranker each did (`app/retrieve/pipeline.py`, `app/generate/citations.py`).
+- **It says "I couldn't find this".** A confidence score stops the model from being called when
+  the evidence is thin, and the model can decline too (`app/generate/confidence.py`).
+- **Hybrid search, a knowledge graph and an agent** for questions that need two facts
+  (`app/retrieve/fusion.py`, `app/graph/`, `app/agents/agent.py`).
+- **Measured, with a gate.** 73 golden questions, RAGAS-style metrics, an ablation over 36
+  configurations, and a CI job that fails a change that makes retrieval worse (`app/eval/`).
+- **Built to run for others.** Workspaces and roles, rate limits and quotas, a chat widget for any
+  website, an MCP server, and a production compose file with HTTPS and backups.
 
 ## Quickstart
 
@@ -39,12 +59,19 @@ of made-up product documentation with 73 golden questions. Without models, and m
 
 ## How a question is answered
 
+```mermaid
+flowchart LR
+  Q[Question] --> R{Router}
+  R -->|lookup| H[Hybrid search<br/>dense + BM25 + graph]
+  R -->|multi-hop| A[Agent loop<br/>plan, retrieve, grade]
+  A --> H
+  H --> F[Fuse and rerank] --> C{Enough evidence?}
+  C -->|no| N[I couldn't find this]
+  C -->|yes| G[Grounded answer] --> V[Check citations] --> Out[Answer with sources]
 ```
-Ingest -> Parse -> Chunk -> Embed -> Vector store (dense + sparse) + knowledge graph
-Query  -> Router -> Rewrite/HyDE -> Hybrid retrieve -> Rerank -> Grounded answer + citations
-                 \-> Agent loop (plan, retrieve, reflect) for multi-hop questions
-Eval   -> Golden sets, RAGAS-style metrics, regression gate in CI
-```
+
+Documents go the other way: upload, parse, chunk, embed and index, with dense and sparse vectors in
+Qdrant and entities in the database. [Architecture](docs/architecture.md) has the whole picture.
 
 ## Develop
 
