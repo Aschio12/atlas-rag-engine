@@ -1,0 +1,17 @@
+name: real-models-retrieval
+description: >
+  Retrieval only, with real models: nomic-embed-text embeddings (Ollama) and the
+  BAAI/bge-reranker-base cross-encoder. Run by the Benchmark workflow; no answers are generated.
+base:
+  chunking_strategy: recursive
+  chunking: {target_tokens: 128, overlap_tokens: 16, max_tokens: 256}
+  retrieval: {top_k: 8}
+  answer: {enabled: false}
+axes:
+  retriever:
+    dense: {retrieval: {mode: dense}}
+    sparse: {retrieval: {mode: sparse}}
+    hybrid: {retrieval: {mode: hybrid}}
+  reranker:
+    off: {retrieval: {rerank: {enabled: false}}}
+    on: {retrieval: {rerank: {enabled: true}}}
