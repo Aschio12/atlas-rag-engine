@@ -1,5 +1,5 @@
 # Atlas RAG Engine
-
+ 
 Backend of **Atlas**, a multi-workspace RAG platform: hybrid retrieval (BM25 + dense + RRF), cross-encoder reranking, a knowledge graph layer, agentic query planning, citation-grounded answers, and a built-in evaluation harness.
 
 > **Status:** early development. **Phases 1 to 4 are complete**: configuration, Docker stack, database and migrations, pluggable providers, JWT auth with workspace roles, structured logging and Problem+JSON errors, workspace/collection CRUD, the **ingestion pipeline** (upload / URL / website / GitHub sources, a durable job queue, parsers with OCR fallback, five chunking strategies, enrichment, dense + sparse indexing, re-indexing, deletion), the **retrieval pipeline** (dense, sparse and hybrid search, filters, fusion, reranking, query transforms, natural-language filters, context assembly, saved traces, a benchmark) and **grounded generation**: cited, streamed answers that abstain when the documents are silent, conversation memory, workspace rules and guardrails. Agents, the knowledge graph and the full evaluation harness described below are planned, not built.
