@@ -1,0 +1,270 @@
+{
+  "matrix": "real-models-retrieval",
+  "meta": {
+    "suite": "kestrel-docs",
+    "corpus": "12 documents from corpus",
+    "subset": "all questions"
+  },
+  "axes": {
+    "retriever": [
+      "dense",
+      "sparse",
+      "hybrid"
+    ],
+    "reranker": [
+      "off",
+      "on"
+    ]
+  },
+  "cells": [
+    {
+      "labels": {
+        "retriever": "dense",
+        "reranker": "off"
+      },
+      "metrics": {
+        "hit@1": 0.932203,
+        "hit@3": 0.983051,
+        "hit@5": 0.983051,
+        "mrr": 0.960048,
+        "ndcg@1": 0.932203,
+        "ndcg@3": 0.924501,
+        "ndcg@5": 0.926796,
+        "precision@1": 0.932203,
+        "precision@3": 0.384181,
+        "precision@5": 0.233898,
+        "recall@1": 0.830508,
+        "recall@3": 0.957627,
+        "recall@5": 0.966102
+      },
+      "counts": {
+        "questions": 73,
+        "answerable": 59,
+        "unanswerable": 14,
+        "answered": 0,
+        "errors": 0
+      }
+    },
+    {
+      "labels": {
+        "retriever": "dense",
+        "reranker": "on"
+      },
+      "metrics": {
+        "hit@1": 0.983051,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.991525,
+        "ndcg@1": 0.983051,
+        "ndcg@3": 0.961878,
+        "ndcg@5": 0.964173,
+        "precision@1": 0.983051,
+        "precision@3": 0.39548,
+        "precision@5": 0.240678,
+        "recall@1": 0.881356,
+        "recall@3": 0.983051,
+        "recall@5": 0.991525
+      },
+      "counts": {
+        "questions": 73,
+        "answerable": 59,
+        "unanswerable": 14,
+        "answered": 0,
+        "errors": 0
+      }
+    },
+    {
+      "labels": {
+        "retriever": "sparse",
+        "reranker": "off"
+      },
+      "metrics": {
+        "hit@1": 0.864407,
+        "hit@3": 0.949153,
+        "hit@5": 0.983051,
+        "mrr": 0.90678,
+        "ndcg@1": 0.864407,
+        "ndcg@3": 0.884292,
+        "ndcg@5": 0.89671,
+        "precision@1": 0.864407,
+        "precision@3": 0.378531,
+        "precision@5": 0.233898,
+        "recall@1": 0.762712,
+        "recall@3": 0.932203,
+        "recall@5": 0.966102
+      },
+      "counts": {
+        "questions": 73,
+        "answerable": 59,
+        "unanswerable": 14,
+        "answered": 0,
+        "errors": 0
+      }
+    },
+    {
+      "labels": {
+        "retriever": "sparse",
+        "reranker": "on"
+      },
+      "metrics": {
+        "hit@1": 0.983051,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.991525,
+        "ndcg@1": 0.983051,
+        "ndcg@3": 0.961878,
+        "ndcg@5": 0.964173,
+        "precision@1": 0.983051,
+        "precision@3": 0.39548,
+        "precision@5": 0.240678,
+        "recall@1": 0.881356,
+        "recall@3": 0.983051,
+        "recall@5": 0.991525
+      },
+      "counts": {
+        "questions": 73,
+        "answerable": 59,
+        "unanswerable": 14,
+        "answered": 0,
+        "errors": 0
+      }
+    },
+    {
+      "labels": {
+        "retriever": "hybrid",
+        "reranker": "off"
+      },
+      "metrics": {
+        "hit@1": 0.932203,
+        "hit@3": 0.966102,
+        "hit@5": 0.983051,
+        "mrr": 0.950565,
+        "ndcg@1": 0.932203,
+        "ndcg@3": 0.926364,
+        "ndcg@5": 0.937154,
+        "precision@1": 0.932203,
+        "precision@3": 0.384181,
+        "precision@5": 0.240678,
+        "recall@1": 0.830508,
+        "recall@3": 0.957627,
+        "recall@5": 0.983051
+      },
+      "counts": {
+        "questions": 73,
+        "answerable": 59,
+        "unanswerable": 14,
+        "answered": 0,
+        "errors": 0
+      }
+    },
+    {
+      "labels": {
+        "retriever": "hybrid",
+        "reranker": "on"
+      },
+      "metrics": {
+        "hit@1": 0.983051,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.991525,
+        "ndcg@1": 0.983051,
+        "ndcg@3": 0.961878,
+        "ndcg@5": 0.964173,
+        "precision@1": 0.983051,
+        "precision@3": 0.39548,
+        "precision@5": 0.240678,
+        "recall@1": 0.881356,
+        "recall@3": 0.983051,
+        "recall@5": 0.991525
+      },
+      "counts": {
+        "questions": 73,
+        "answerable": 59,
+        "unanswerable": 14,
+        "answered": 0,
+        "errors": 0
+      }
+    }
+  ],
+  "marginals": {
+    "retriever": {
+      "dense": {
+        "hit@1": 0.9576,
+        "hit@3": 0.9915,
+        "hit@5": 0.9915,
+        "mrr": 0.9758,
+        "ndcg@1": 0.9576,
+        "ndcg@3": 0.9432,
+        "ndcg@5": 0.9455,
+        "precision@1": 0.9576,
+        "precision@3": 0.3898,
+        "precision@5": 0.2373,
+        "recall@1": 0.8559,
+        "recall@3": 0.9703,
+        "recall@5": 0.9788
+      },
+      "sparse": {
+        "hit@1": 0.9237,
+        "hit@3": 0.9746,
+        "hit@5": 0.9915,
+        "mrr": 0.9492,
+        "ndcg@1": 0.9237,
+        "ndcg@3": 0.9231,
+        "ndcg@5": 0.9304,
+        "precision@1": 0.9237,
+        "precision@3": 0.387,
+        "precision@5": 0.2373,
+        "recall@1": 0.822,
+        "recall@3": 0.9576,
+        "recall@5": 0.9788
+      },
+      "hybrid": {
+        "hit@1": 0.9576,
+        "hit@3": 0.9831,
+        "hit@5": 0.9915,
+        "mrr": 0.971,
+        "ndcg@1": 0.9576,
+        "ndcg@3": 0.9441,
+        "ndcg@5": 0.9507,
+        "precision@1": 0.9576,
+        "precision@3": 0.3898,
+        "precision@5": 0.2407,
+        "recall@1": 0.8559,
+        "recall@3": 0.9703,
+        "recall@5": 0.9873
+      }
+    },
+    "reranker": {
+      "off": {
+        "hit@1": 0.9096,
+        "hit@3": 0.9661,
+        "hit@5": 0.9831,
+        "mrr": 0.9391,
+        "ndcg@1": 0.9096,
+        "ndcg@3": 0.9117,
+        "ndcg@5": 0.9202,
+        "precision@1": 0.9096,
+        "precision@3": 0.3823,
+        "precision@5": 0.2362,
+        "recall@1": 0.8079,
+        "recall@3": 0.9492,
+        "recall@5": 0.9718
+      },
+      "on": {
+        "hit@1": 0.9831,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.9915,
+        "ndcg@1": 0.9831,
+        "ndcg@3": 0.9619,
+        "ndcg@5": 0.9642,
+        "precision@1": 0.9831,
+        "precision@3": 0.3955,
+        "precision@5": 0.2407,
+        "recall@1": 0.8814,
+        "recall@3": 0.9831,
+        "recall@5": 0.9915
+      }
+    }
+  }
+}
