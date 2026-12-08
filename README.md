@@ -23,7 +23,7 @@ Eval   -> Golden sets, RAGAS-style metrics, regression gate in CI
 7. Studio foundation (done)
 8. Chat and retrieval inspector (done)
 9. Agents, teams and automations (done)
-10. Platform hardening (done)
+10. Platform hardening (done) 
 
 Companion UI: [atlas-rag-studio](https://github.com/Aschio12/atlas-rag-studio). Browsers may call the API from the origins in `CORS_ORIGINS` (in development `http://localhost:3000` is allowed by default).
 
