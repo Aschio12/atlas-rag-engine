@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import __version__
 from app.agents.manager import RunManager
 from app.agents.runs import interrupt_running
 from app.api import health, v1, widget
@@ -64,7 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await engine.dispose()
         tracing.reset()  # flush queued spans
 
-    app = FastAPI(title="Atlas RAG Engine", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Atlas RAG Engine", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.state.limiter = SlidingWindow()
     app.state.providers = providers
