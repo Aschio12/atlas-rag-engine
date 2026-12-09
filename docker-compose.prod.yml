@@ -1,0 +1,80 @@
+# Atlas on one server, behind HTTPS (Phase 11.2). Only the web server is reachable from outside.
+#
+#   cp deploy/prod.env.example prod.env     # fill it in
+#   docker compose -f docker-compose.prod.yml --env-file prod.env up -d
+#
+# See docs/guides/deploy.md. Everything in prod.env is passed to the engine, so any setting from
+# .env.example can go there too.
+name: atlas
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      ATLAS_API_DOMAIN: ${ATLAS_API_DOMAIN:?set ATLAS_API_DOMAIN}
+      ATLAS_STUDIO_DOMAIN: ${ATLAS_STUDIO_DOMAIN:-studio.localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api]
+    restart: unless-stopped
+
+  api:
+    image: ${ATLAS_ENGINE_IMAGE:-ghcr.io/aschio12/atlas-rag-engine:0.11.0}
+    env_file: ["${ATLAS_ENV_FILE:-prod.env}"]
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: postgresql+asyncpg://atlas:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/atlas
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY}
+      VECTOR_STORE: qdrant
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://${ATLAS_STUDIO_DOMAIN:-studio.localhost}}
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
+      WORKSPACE_CREATION_OPEN: ${WORKSPACE_CREATION_OPEN:-false}
+      # the visitor's real address comes from Caddy (login and widget limits count by it);
+      # safe only because nothing but Caddy can reach this port
+      FORWARDED_ALLOW_IPS: "*"
+    volumes: [blobs:/data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_started }
+    restart: unless-stopped
+
+  studio:
+    image: ${ATLAS_STUDIO_IMAGE:-ghcr.io/aschio12/atlas-rag-studio:0.11.0}
+    environment:
+      ATLAS_API_URL: https://${ATLAS_API_DOMAIN}
+      # shown on the sign-in page: set only for a public demo with a read-only account
+      ATLAS_DEMO_EMAIL: ${DEMO_VISITOR_EMAIL:-}
+      ATLAS_DEMO_PASSWORD: ${DEMO_VISITOR_PASSWORD:-}
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: atlas
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY}
+    volumes: [qdrant:/qdrant/storage]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  qdrant:
+  blobs:
+  caddy-data:
+  caddy-config:
