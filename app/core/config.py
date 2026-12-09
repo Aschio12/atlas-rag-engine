@@ -26,7 +26,6 @@ class Settings(BaseSettings):
     # --- storage -----------------------------------------------------------
     database_url: str = "postgresql+asyncpg://atlas:atlas@localhost:5432/atlas"
     qdrant_url: str = "http://localhost:6333"
-    redis_url: str = "redis://localhost:6379/0"
 
     # --- documents and ingestion (Phase 2) -----------------------------------
     storage_dir: str = "./data/blobs"  # originals and parsed text; one folder per workspace
