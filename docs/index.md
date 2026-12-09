@@ -19,6 +19,6 @@ Two repositories:
 - [Decisions](adr/index.md): why it is built this way
 
 !!! note "What has and has not been measured"
-    The published numbers come from deterministic stand-in models. They show that the pipeline
-    works and how the choices compare on word overlap, not how well a real model answers. See
-    [Evaluation](guides/evaluation.md).
+    Retrieval and answers have been measured with real local models on a small suite (12 pages,
+    73 questions): see [What I measured](blog/what-i-measured.md). The CI gate uses deterministic
+    stand-in models, which catch regressions but say nothing about answer quality.

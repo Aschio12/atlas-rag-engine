@@ -61,5 +61,9 @@ nav:
       - 6. An in-house agent runner: adr/0006-own-agent-runner.md
       - 7. The widget is framed by origin: adr/0007-widget-frame-ancestors.md
       - 8. Studio is configured at run time: adr/0008-runtime-config.md
+  - Showcase:
+      - "What I measured": blog/what-i-measured.md
+      - Three demos: showcase/demo-scripts.md
+      - Video script: showcase/video.md
   - Security: security.md
   - Changelog: changelog.md
