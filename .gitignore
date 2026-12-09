@@ -6,3 +6,6 @@ __pycache__/
 data/
 *.egg-info/
 atlas-dev.db
+prod.env
+backups/
+site/
