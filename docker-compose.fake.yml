@@ -1,0 +1,19 @@
+# The demo without any model: nothing to download, little memory. Answers are canned text with
+# citations, and search ranks by shared words, so it shows how Atlas works rather than how well.
+services:
+  api:
+    environment:
+      LLM_PROVIDER: fake
+      LLM_MODEL: ""
+      EMBED_PROVIDER: fake
+      EMBED_MODEL: ""
+  seed:
+    environment:
+      LLM_PROVIDER: fake
+      LLM_MODEL: ""
+      EMBED_PROVIDER: fake
+      EMBED_MODEL: ""
+  ollama:
+    profiles: [ollama]
+  models:
+    profiles: [ollama]
