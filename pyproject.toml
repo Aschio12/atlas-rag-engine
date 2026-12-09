@@ -41,6 +41,8 @@ dev = [
     "opentelemetry-api>=1.25",
     "opentelemetry-sdk>=1.25",
 ]
+# The documentation site (docs/, mkdocs.yml).
+docs = ["mkdocs-material>=9.5,<10"]
 # Optional tracing: export spans to Phoenix, Langfuse or any OTLP/HTTP collector.
 otel = [
     "opentelemetry-api>=1.25",

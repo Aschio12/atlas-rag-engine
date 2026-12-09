@@ -1,0 +1,65 @@
+site_name: Atlas
+site_description: Agentic, hybrid, graph-aware RAG with built-in evaluation
+site_url: https://aschio12.github.io/atlas-rag-engine/
+repo_url: https://github.com/Aschio12/atlas-rag-engine
+repo_name: atlas-rag-engine
+edit_uri: ""
+strict: true
+
+theme:
+  name: material
+  font: false
+  features: [navigation.sections, navigation.top, content.code.copy, search.highlight]
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: lime
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: lime
+      toggle: { icon: material/weather-sunny, name: Light mode }
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Architecture: architecture.md
+  - How-to guides:
+      - Walk through the API: guides/api-walkthrough.md
+      - Ingestion: guides/ingestion.md
+      - Search and retrieval: guides/retrieval.md
+      - Grounded answers: guides/answering.md
+      - Agents and the knowledge graph: guides/agents.md
+      - Saved agents and automations: guides/automations.md
+      - Evaluation and observability: guides/evaluation.md
+      - Hardening, widget and MCP: guides/hardening.md
+  - Running it:
+      - Configuration: guides/configuration.md
+      - Deploy on a server: guides/deploy.md
+      - A public demo: guides/hosted-demo.md
+      - Releases: guides/release.md
+  - API reference: api-reference.md
+  - Decisions:
+      - Overview: adr/index.md
+      - 1. The database is the job queue: adr/0001-database-job-queue.md
+      - 2. One point per chunk, dense and sparse: adr/0002-dense-and-sparse-points.md
+      - 3. Providers with deterministic fakes: adr/0003-providers-and-fakes.md
+      - 4. The workspace is the boundary: adr/0004-workspace-boundary.md
+      - 5. The knowledge graph lives in the database: adr/0005-graph-in-database.md
+      - 6. An in-house agent runner: adr/0006-own-agent-runner.md
+      - 7. The widget is framed by origin: adr/0007-widget-frame-ancestors.md
+      - 8. Studio is configured at run time: adr/0008-runtime-config.md
+  - Security: security.md
+  - Changelog: changelog.md
