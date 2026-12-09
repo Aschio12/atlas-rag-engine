@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.auth import CurrentUser
 from app.core.deps import SessionDep, SettingsDep
-from app.core.errors import Conflict, Unauthorized
+from app.core.errors import Conflict, Forbidden, Unauthorized
 from app.core.limits import check_rate
 from app.core.security import (
     MAX_PASSWORD_LENGTH,
@@ -70,7 +70,9 @@ class TokenOut(BaseModel):
 
 
 @router.post("/register", status_code=201, response_model=UserOut)
-async def register(body: RegisterIn, session: SessionDep) -> User:
+async def register(body: RegisterIn, session: SessionDep, settings: SettingsDep) -> User:
+    if not settings.registration_open:
+        raise Forbidden("Registration is closed on this server")
     if (await session.execute(select(User.id).where(User.email == body.email))).first():
         raise Conflict("An account with this email already exists")
     # scrypt is CPU-bound (tens of ms): keep it off the event loop.

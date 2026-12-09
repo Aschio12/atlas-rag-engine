@@ -105,6 +105,10 @@ class Settings(BaseSettings):
     llm_fallback_provider: Literal["", "ollama", "openai", "anthropic", "fake"] = ""
     llm_fallback_model: str = ""
 
+    # --- public deployments (Phase 11.3) --------------------------------------
+    # Close registration on a server anyone can reach, or strangers sign up and spend your money.
+    registration_open: bool = True
+
     # --- browser access (Studio) ---------------------------------------------
     # Origins a browser app may call the API from, comma separated. Empty means none, except that
     # development (APP_ENV=dev) also allows the Studio's default http://localhost:3000.
