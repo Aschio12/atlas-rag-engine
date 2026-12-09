@@ -119,7 +119,8 @@ class QdrantStore(VectorStore):
         body: dict[str, Any] = {"vectors": {DENSE: {"size": dimension, "distance": "Cosine"}}}
         if sparse:
             body["sparse_vectors"] = {SPARSE: {"modifier": "idf"}}
-        await self._call("PUT", f"/collections/{collection}", json=body)
+        # 409: another worker (or the demo seeder) created it between the check and here
+        await self._call("PUT", f"/collections/{collection}", json=body, ok_statuses=(409,))
         await self._ensure_indexes(collection)
 
     async def _ensure_indexes(self, collection: str, skip: set[str] = frozenset()) -> None:
