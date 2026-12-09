@@ -16,8 +16,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import AdminAccess, CurrentUser, OwnerAccess, ViewerAccess
-from app.core.deps import BlobsDep, SessionDep
-from app.core.errors import Conflict
+from app.core.deps import BlobsDep, SessionDep, SettingsDep
+from app.core.errors import Conflict, Forbidden
 from app.db.models import Collection, Role, Workspace, WorkspaceMember
 from app.ingest import keys
 from app.ingest.purge import purge_collection
@@ -98,8 +98,12 @@ async def _unique_slug(session: AsyncSession, name: str) -> str:
 
 
 @router.post("", status_code=201, response_model=WorkspaceOut)
-async def create_workspace(body: WorkspaceCreate, user: CurrentUser, session: SessionDep):
+async def create_workspace(
+    body: WorkspaceCreate, user: CurrentUser, session: SessionDep, settings: SettingsDep
+):
     """Create a workspace; the caller becomes its owner."""
+    if not settings.workspace_creation_open:
+        raise Forbidden("Creating workspaces is closed on this server")
     if body.slug is not None:
         if await _slug_taken(session, body.slug):
             raise Conflict(f"The slug '{body.slug}' is already taken")

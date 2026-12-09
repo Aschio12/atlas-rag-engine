@@ -106,8 +106,9 @@ class Settings(BaseSettings):
     llm_fallback_model: str = ""
 
     # --- public deployments (Phase 11.3) --------------------------------------
-    # Close registration on a server anyone can reach, or strangers sign up and spend your money.
+    # Close both on a server anyone can reach, or strangers make workspaces and spend your money.
     registration_open: bool = True
+    workspace_creation_open: bool = True
 
     # --- browser access (Studio) ---------------------------------------------
     # Origins a browser app may call the API from, comma separated. Empty means none, except that
