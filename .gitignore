@@ -9,3 +9,6 @@ atlas-dev.db
 prod.env
 backups/
 site/
+docs/api-reference.md
+docs/openapi.json
+docs/guides/configuration.md
