@@ -1,0 +1,109 @@
+name: Demo
+# Runs the compose files for real: the one-command demo with and without models, and the
+# production stack behind its web server.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - "docker-compose*.yml"
+      - "scripts/**"
+      - "deploy/**"
+      - "app/demo/**"
+      - "migrations/**"
+      - .github/workflows/demo.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - "docker-compose*.yml"
+      - "scripts/**"
+      - "deploy/**"
+      - "app/demo/**"
+      - "migrations/**"
+      - .github/workflows/demo.yml
+  workflow_dispatch:
+jobs:
+  fake:
+    # `docker compose up` with no models: migrations, seed, Studio, then a cited answer.
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.fake.yml
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --quiet-pull
+      - run: test "$(docker wait "$(docker compose ps -aq seed)")" = 0
+      - run: python3 scripts/smoke.py
+      - run: curl --silent --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/config.js
+      - if: always()
+        run: docker compose ps -a && docker compose logs --tail=100
+  ollama:
+    # The default path: local models and no API keys (the smallest ones, to fit the runner).
+    runs-on: ubuntu-latest
+    env:
+      LLM_MODEL: qwen2.5:0.5b
+      EMBED_MODEL: all-minilm
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --quiet-pull seed
+      - run: test "$(docker wait "$(docker compose ps -aq seed)")" = 0
+      - run: python3 scripts/smoke.py
+        env:
+          REQUIRE_CITATION: "0"
+      - if: always()
+        run: docker compose ps -a && docker compose logs --tail=100
+  production:
+    runs-on: ubuntu-latest
+    env:
+      ATLAS_ENGINE_IMAGE: atlas-rag-engine:ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t atlas-rag-engine:ci .
+      - name: A throwaway prod.env
+        run: |
+          cat > prod.env <<EOF
+          ATLAS_API_DOMAIN=api.localhost
+          ATLAS_STUDIO_DOMAIN=studio.localhost
+          JWT_SECRET=$(openssl rand -hex 32)
+          SECRET_KEY=$(openssl rand -hex 32)
+          POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          QDRANT_API_KEY=$(openssl rand -hex 24)
+          LLM_PROVIDER=fake
+          EMBED_PROVIDER=fake
+          DEMO_EMAIL=owner@example.com
+          DEMO_PASSWORD=$(openssl rand -hex 16)
+          DEMO_VISITOR_EMAIL=visitor@example.com
+          DEMO_VISITOR_PASSWORD=visitor-pass-123
+          EOF
+          echo "127.0.0.1 api.localhost studio.localhost" | sudo tee -a /etc/hosts
+      - run: docker compose -f docker-compose.prod.yml --env-file prod.env up -d --quiet-pull api caddy postgres qdrant
+      - run: curl --silent --fail --insecure --retry 30 --retry-delay 2 --retry-all-errors https://api.localhost/health
+      - run: >
+          docker compose -f docker-compose.prod.yml --env-file prod.env
+          exec -T -e MIGRATE_ON_START=false api atlas demo seed
+      - name: The visitor can ask, and strangers cannot sign up
+        run: |
+          python3 scripts/smoke.py
+          code=$(curl --silent --insecure -o /dev/null -w '%{http_code}' -H 'content-type: application/json' \
+            -d '{"email":"new@example.com","password":"password-123"}' https://api.localhost/v1/auth/register)
+          test "$code" = 403
+        env:
+          API: https://api.localhost
+          EMAIL: visitor@example.com
+          PASSWORD: visitor-pass-123
+          INSECURE: "1"
+      - run: scripts/backup.sh && ls -l backups/*
+      - name: The backup restores (the commands in docs/guides/deploy.md)
+        run: |
+          dc="docker compose -f docker-compose.prod.yml --env-file prod.env"
+          $dc exec -T postgres pg_restore -U atlas -d atlas --clean --if-exists < backups/*/database.dump
+          $dc exec -T api tar -C /data -xzf - < backups/*/files.tar.gz
+          python3 scripts/smoke.py
+        env:
+          API: https://api.localhost
+          EMAIL: visitor@example.com
+          PASSWORD: visitor-pass-123
+          INSECURE: "1"
+      - if: always()
+        run: docker compose -f docker-compose.prod.yml --env-file prod.env logs --tail=100
