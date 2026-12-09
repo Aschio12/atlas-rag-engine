@@ -10,6 +10,7 @@
     atlas eval validate --suite ...
     atlas eval generate --suite ... --out drafts.jsonl --count 20 --use-env
     atlas eval import   --workspace <id> --name <set> --file golden.jsonl
+    atlas demo seed     (the sample corpus and golden set, into the configured database)
 
 By default everything runs in a throwaway in-memory workspace with the deterministic fake
 providers (fast, no services, small memory). `--use-env` uses the providers configured in the
@@ -253,6 +254,35 @@ async def _import(args: argparse.Namespace) -> int:
         await app.state.engine.dispose()
 
 
+def cmd_seed(args: argparse.Namespace) -> int:
+    from app.core.config import Settings
+    from app.demo.seed import DEFAULT_PASSWORD, seed
+
+    settings = Settings()
+    if settings.app_env == "prod" and args.password == DEFAULT_PASSWORD:
+        raise ValueError("choose a private password (--password or DEMO_PASSWORD) in production")
+    if settings.vector_store == "memory":
+        raise ValueError("VECTOR_STORE=memory is lost when this command ends; use qdrant")
+    if bool(args.visitor_email) != bool(args.visitor_password):
+        raise ValueError("a visitor needs both --visitor-email and --visitor-password")
+    result = asyncio.run(
+        seed(
+            settings,
+            _suite(args.suite),
+            email=args.email,
+            password=args.password,
+            visitor_email=args.visitor_email,
+            visitor_password=args.visitor_password,
+            say=_say,
+        )
+    )
+    _say(
+        f"Demo ready: {result.documents} documents and {result.questions} golden questions "
+        f"in the workspace {result.workspace!r}. Sign in as {args.visitor_email or args.email}."
+    )
+    return 0
+
+
 def cmd_mcp(args: argparse.Namespace) -> int:
     from app.mcp_bridge import bridge
 
@@ -333,6 +363,19 @@ def build_parser() -> argparse.ArgumentParser:
     imp.add_argument("--file", type=Path, required=True)
     imp.add_argument("--replace", action="store_true")
     imp.set_defaults(func=cmd_import)
+
+    demo = top.add_parser("demo", help="sample data").add_subparsers(dest="command", required=True)
+    seed = demo.add_parser("seed", help="load the sample corpus and golden set")
+    seed.add_argument("--suite", type=Path, default=Path("benchmarks/suites/kestrel-docs"))
+    seed.add_argument("--email", default=os.environ.get("DEMO_EMAIL") or "demo@example.com")
+    seed.add_argument("--password", default=os.environ.get("DEMO_PASSWORD") or "demo-pass-123")
+    seed.add_argument(
+        "--visitor-email",
+        default=os.environ.get("DEMO_VISITOR_EMAIL") or None,
+        help="also make a read-only account (for a public demo)",
+    )
+    seed.add_argument("--visitor-password", default=os.environ.get("DEMO_VISITOR_PASSWORD") or None)
+    seed.set_defaults(func=cmd_seed)
 
     mcp = top.add_parser("mcp", help="connect a stdio MCP client to a running Atlas")
     mcp.add_argument("--url", default="http://localhost:8000")
