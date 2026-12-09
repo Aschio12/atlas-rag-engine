@@ -1,0 +1,10 @@
+# Certificates are fetched and renewed automatically (Let's Encrypt) for real domain names.
+{$ATLAS_API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8000
+}
+
+{$ATLAS_STUDIO_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy studio:3000
+}
