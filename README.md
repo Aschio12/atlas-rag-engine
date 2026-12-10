@@ -32,6 +32,22 @@ the best passage. The pipeline, citations and inspector are the real ones.</sub>
 - **Built to run for others.** Workspaces and roles, rate limits and quotas, a chat widget for any
   website, an MCP server, and a production compose file with HTTPS and backups.
 
+## Measured
+
+On the 73-question [Kestrel suite](benchmarks/suites/kestrel-docs), with real local models
+(`nomic-embed-text`, `bge-reranker-base`, `qwen2.5:3b`) on a CPU-only GitHub runner:
+
+| | recall@5 | right passage first | MRR |
+|---|---|---|---|
+| vector search only | 0.966 | 93 % | 0.960 |
+| hybrid (vectors + keywords) | 0.983 | 93 % | 0.951 |
+| hybrid + reranker (the default) | 0.992 | 98 % | 0.992 |
+
+Answers: 58 of 59 answerable questions answered, **14 of 14 unanswerable ones declined**, citation
+recall 0.879. The suite is small and the questions were written with an AI assistant, so read this
+as "works with real models", not as a leaderboard result. [What I measured](docs/blog/what-i-measured.md)
+has the details and what was not measured.
+
 ## Quickstart
 
 ```bash
