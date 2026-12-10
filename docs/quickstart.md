@@ -8,8 +8,8 @@ cd atlas-rag-engine
 docker compose up
 ```
 
-The first start downloads the container images and two small local models (`qwen2.5:1.5b` and
-`nomic-embed-text`, about 1.3 GB), creates the database and loads a sample: twelve pages of
+The first start downloads the container images and two small local models (`qwen2.5:3b` and
+`nomic-embed-text`, about 2.2 GB), creates the database and loads a sample: twelve pages of
 documentation for a made-up cloud product, with 73 golden questions about them. No API key is
 needed.
 
@@ -19,8 +19,9 @@ When the `seed` container says `Demo ready`, open <http://localhost:3000> and si
 - "What does error AUTH-4012 mean?"
 - "Is there a Singapore region?" (the pages do not say, so it should not make one up)
 
-A 1.5B model is chosen to fit a laptop. Its answers are rough; use a larger one for real work
-(`LLM_MODEL=llama3.1:8b docker compose up`).
+A 3B model is chosen to fit a laptop. Use a larger one for real work
+(`LLM_MODEL=llama3.1:8b docker compose up`). `qwen2.5:1.5b` is lighter, but in testing it left out
+the citations and got a refund question wrong.
 
 ## Without any model
 

@@ -20,7 +20,7 @@ docker compose up
 ```
 
 Then open <http://localhost:3000> and sign in with `demo@example.com` / `demo-pass-123`. It runs
-small local models with Ollama (no API keys, about 1.3 GB to download once) and loads twelve pages
+small local models with Ollama (no API keys, about 2.2 GB to download once) and loads twelve pages
 of made-up product documentation with 73 golden questions. Without models, and much lighter:
 `docker compose -f docker-compose.yml -f docker-compose.fake.yml up`. More in the
 [quickstart](docs/quickstart.md); for a server see [deploy](docs/guides/deploy.md).
