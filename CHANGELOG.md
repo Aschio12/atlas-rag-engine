@@ -2,6 +2,22 @@
 
 One line per finished piece of work, newest first. Dates are when the work was committed.
 
+## 0.11.0 - 2026-12-10
+
+The first release: everything from Phases 1 to 11. Ingestion, hybrid and graph retrieval, cited
+answers, an agent, evaluation with a CI gate, workspaces with limits, a chat widget, an MCP server,
+and now one-command setup, a production stack and a documentation site. Tested with deterministic
+stand-in models; answer quality with real models has not been measured.
+
+### Phase 11: packaging and deployment
+
+- 11.1 `docker compose up` runs the whole demo with Ollama and loads a sample corpus and golden set (`atlas demo seed`); a second file runs it with no models.
+- 11.2 `docker-compose.prod.yml`: HTTPS through Caddy, nothing else exposed, backup script.
+- 11.3 `REGISTRATION_OPEN` and `WORKSPACE_CREATION_OPEN` switches and a read-only visitor account for a public demo, with a guide.
+- 11.4 Documentation site: architecture, how-to guides, generated API reference, decision records.
+- 11.5 Release workflow: container images on GHCR and a GitHub Release from this file.
+- Fixed: the Docker image never included the migrations, so the compose stack started with an empty database; two workers creating a vector collection at once could fail a job; the unused Redis service is gone.
+
 ## Phase 10: platform hardening
 
 - 10.7 MCP server at `/v1/mcp` (search_documents, list_collections) with workspace API keys, and `atlas mcp` for stdio clients.
