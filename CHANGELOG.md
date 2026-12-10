@@ -2,6 +2,16 @@
 
 One line per finished piece of work, newest first. Dates are when the work was committed.
 
+## Unreleased
+
+### Phase 12: showcase
+
+- 12.1 README with a tour of the app, what is different, a diagram of the question flow and measured results.
+- 12.2 Three 90-second demo scripts: a two-part question, the retrieval inspector, a question it cannot answer.
+- 12.3 Script and shot list for a two and a half minute video (the video itself is not recorded yet).
+- 12.4 "What I measured": stand-in and real-model results side by side, and what they do not show.
+- 12.5 Benchmark workflow with real models (nomic-embed-text, bge-reranker-base, qwen2.5:3b); repository topics.
+
 ## 0.11.0 - 2026-12-10
 
 The first release: everything from Phases 1 to 11. Ingestion, hybrid and graph retrieval, cited
