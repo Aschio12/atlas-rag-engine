@@ -39,11 +39,9 @@ jobs:
       - if: always()
         run: docker compose ps -a && docker compose logs --tail=100
   ollama:
-    # The default path: local models and no API keys (the smallest ones, to fit the runner).
+    # The default path exactly as a new user gets it: local models, no API keys. A small model may
+    # not cite, so only an answer is required; the log shows what it said.
     runs-on: ubuntu-latest
-    env:
-      LLM_MODEL: qwen2.5:0.5b
-      EMBED_MODEL: all-minilm
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --quiet-pull seed
@@ -51,6 +49,7 @@ jobs:
       - run: python3 scripts/smoke.py
         env:
           REQUIRE_CITATION: "0"
+          ALSO_ASK: How long do refunds take?|Is there a Singapore region?
       - if: always()
         run: docker compose ps -a && docker compose logs --tail=100
   production:
