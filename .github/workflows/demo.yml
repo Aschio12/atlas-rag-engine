@@ -24,6 +24,10 @@ on:
       - "migrations/**"
       - .github/workflows/demo.yml
   workflow_dispatch:
+    inputs:
+      llm_model:
+        description: Chat model for the Ollama job (empty = the compose default)
+        required: false
 jobs:
   fake:
     # `docker compose up` with no models: migrations, seed, Studio, then a cited answer.
@@ -44,6 +48,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - if: inputs.llm_model != ''
+        run: echo "LLM_MODEL=$MODEL" >> "$GITHUB_ENV"
+        env:
+          MODEL: ${{ inputs.llm_model }}
       - run: docker compose up -d --quiet-pull seed
       - run: test "$(docker wait "$(docker compose ps -aq seed)")" = 0
       - run: python3 scripts/smoke.py
