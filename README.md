@@ -1,6 +1,6 @@
 # Atlas RAG Engine
 
-Backend of **Atlas**, a multi-workspace RAG platform: hybrid retrieval (BM25 + dense + RRF),
+Backend of **Atlas**, a multi-workspace RAG platform: hybrid retrieval (BM25 + dense + RRF), 
 reranking, a knowledge graph, an agent for multi-step questions, citation-grounded answers and a
 built-in evaluation harness. The web app is
 [atlas-rag-studio](https://github.com/Aschio12/atlas-rag-studio).
